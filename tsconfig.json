@@ -4,9 +4,37 @@
     "module": "NodeNext",
     "strict": true,
     "noEmitOnError": true,
+    "lib": [
+      "ESNext",
+      "DOM",
+      "DOM.Iterable"
+    ],
     "rootDir": "src",
     "outDir": "."
   },
-  "include": ["src/**/*.mts"],
-  "exclude": ["node_modules"]
+  "include": [
+    "src/cutout-timeline.mts",
+    "src/scene-plan.mts",
+    "src/project-3d.mts",
+    "src/three-runtime.mts",
+    "src/three-project-runtime.mts",
+    "src/three-asset-pipeline.mts",
+    "src/three-refs.mts",
+    "src/three-controller.mts",
+    "src/three-shot.mts",
+    "src/three-camera-ops.mts",
+    "src/three-surface-anchor.mts",
+    "src/three-shot-inspector.mts",
+    "src/three-rig-ops.mts",
+    "src/three-render-pipeline.mts",
+    "src/three-render-session.mts",
+    "src/three-material-ops.mts",
+    "src/gltf-validator.d.mts",
+    "src/three-motion.mts",
+    "src/three-curves.mts",
+    "src/three-trajectory.mts"
+  ],
+  "exclude": [
+    "node_modules"
+  ]
 }

@@ -1,0 +1,204 @@
+import { createThreeMotionSequence3D } from './three-motion.mjs';
+import { AnimationMixer, Group, } from 'three';
+import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
+import { assertProject3D, } from './project-3d.mjs';
+import { createThreeSpatialIndex3D, disposeThreeAsset3D, indexThreeObject3D, parseThreeGltf3D, } from './three-runtime.mjs';
+function byteHex(bytes) {
+    return Array.from(bytes, byte => byte.toString(16).padStart(2, '0')).join('');
+}
+async function sha256(bytes) {
+    const copy = Uint8Array.from(bytes);
+    return byteHex(new Uint8Array(await crypto.subtle.digest('SHA-256', copy)));
+}
+function applyTransform(object, declaration) {
+    const transform = declaration.transform;
+    if (transform?.position)
+        object.position.fromArray(transform.position);
+    if (transform?.quaternion)
+        object.quaternion.fromArray(transform.quaternion).normalize();
+    if (transform?.scale)
+        object.scale.fromArray(transform.scale);
+    object.visible = declaration.visible ?? true;
+}
+function markInstance(root, instanceKey) {
+    root.traverse(object => {
+        const sourceKey = object.userData.animweaver?.source_node_key ?? object.userData.animweaver?.node_key;
+        object.userData.animweaver = {
+            ...(object.userData.animweaver ?? {}),
+            asset_node_key: sourceKey ?? null,
+            instance_key: instanceKey,
+            source_node_key: `instance:${encodeURIComponent(instanceKey)}/${sourceKey ?? object.uuid}`,
+        };
+    });
+}
+function sourceNode(root, nodeKey) {
+    let match = null;
+    root.traverse(object => {
+        if (!match && object.userData.animweaver?.asset_node_key === nodeKey)
+            match = object;
+    });
+    return match;
+}
+function clipFor(source, key) {
+    const byName = source.animations.find(clip => clip.name === key);
+    if (byName)
+        return byName;
+    const index = Number(key);
+    if (Number.isInteger(index) && index >= 0 && index < source.animations.length)
+        return source.animations[index];
+    throw new Error(`Project animation clip ${key} does not exist`);
+}
+/** Opens a Project3D without translating glTF resources into an AnimWeaver geometry model. */
+export async function openThreeProject3D(project, source, options = {}) {
+    assertProject3D(project);
+    const assets = new Map();
+    for (const declaration of project.assets) {
+        const bytes = await source.read(declaration);
+        const digest = await sha256(bytes);
+        if (digest !== declaration.sha256)
+            throw new Error(`Project asset ${declaration.key} sha256 does not match ${declaration.uri}`);
+        let parsed = await parseThreeGltf3D(bytes, {
+            path: declaration.base_uri ?? '',
+            loader: source.loader?.(declaration),
+        });
+        if (declaration.scene != null) {
+            const scene = parsed.gltf?.scenes[declaration.scene];
+            if (!scene)
+                throw new Error(`Project asset ${declaration.key} has no scene ${declaration.scene}`);
+            parsed = indexThreeObject3D(scene, {
+                gltf: parsed.gltf,
+                animations: parsed.animations,
+                cameras: parsed.cameras,
+                associations: parsed.gltf?.parser.associations,
+            });
+        }
+        assets.set(declaration.key, parsed);
+    }
+    const projectRoot = new Group();
+    projectRoot.name = project.key;
+    const instances = new Map();
+    for (const declaration of project.instances) {
+        const asset = assets.get(declaration.asset);
+        const assetRoot = cloneSkeleton(asset.root);
+        markInstance(assetRoot, declaration.key);
+        const root = new Group();
+        root.name = declaration.key;
+        root.userData.animweaver = { instance_key: declaration.key, asset_node_key: null };
+        root.add(assetRoot);
+        applyTransform(root, declaration);
+        const instance = {
+            declaration,
+            source: asset,
+            asset_root: assetRoot,
+            root,
+            mixer: new AnimationMixer(assetRoot),
+            source_node: key => sourceNode(assetRoot, key),
+        };
+        instances.set(declaration.key, instance);
+    }
+    for (const instance of instances.values()) {
+        const parent = instance.declaration.parent
+            ? instances.get(instance.declaration.parent).root
+            : projectRoot;
+        parent.add(instance.root);
+    }
+    projectRoot.updateMatrixWorld(true);
+    const combined = indexThreeObject3D(projectRoot, {
+        key_prefix: project.key,
+        preserve_source_keys: true,
+    });
+    const spatial = createThreeSpatialIndex3D(combined);
+    const activeActions = new Map();
+    const motionSequences = [];
+    let activeShot = null;
+    let disposed = false;
+    function assertOpen() {
+        if (disposed)
+            throw new Error('Three project runtime has been disposed');
+    }
+    function stopActions() {
+        for (const sequence of motionSequences)
+            sequence.dispose();
+        motionSequences.length = 0;
+        activeActions.clear();
+        for (const instance of instances.values())
+            instance.mixer.stopAllAction();
+    }
+    function selectShot(key) {
+        assertOpen();
+        const shot = project.shots.find(item => item.key === key);
+        if (!shot)
+            throw new Error(`Project shot ${key} does not exist`);
+        stopActions();
+        const visible = shot.visible_instances ? new Set(shot.visible_instances) : null;
+        for (const [instanceKey, instance] of instances)
+            instance.root.visible = (instance.declaration.visible ?? true) && (!visible || visible.has(instanceKey));
+        try {
+            for (const instance of instances.values()) {
+                const segments = (shot.clips ?? []).filter(c => c.instance === instance.declaration.key)
+                    .map(c => ({ ...c, clip: clipFor(instance.source, c.clip) }));
+                const sequence = createThreeMotionSequence3D(instance.asset_root, segments, { mixer: instance.mixer });
+                motionSequences.push(sequence);
+                for (const [key, action] of sequence.actions)
+                    activeActions.set(key, action);
+            }
+        }
+        catch (error) {
+            stopActions();
+            activeShot = null;
+            throw error;
+        }
+        activeShot = shot;
+        spatial.refit();
+        return shot;
+    }
+    function sample(time) {
+        assertOpen();
+        if (!activeShot)
+            throw new Error('Select a project shot before sampling');
+        if (!Number.isFinite(time) || time < 0 || time > activeShot.duration)
+            throw new Error(`Project shot ${activeShot.key} sample time leaves its duration`);
+        for (const sequence of motionSequences)
+            sequence.sample(time);
+        spatial.refit();
+        return { shot: activeShot, time, frame: Math.round(time * activeShot.fps) };
+    }
+    function camera() {
+        assertOpen();
+        if (!activeShot?.camera)
+            return null;
+        const instance = instances.get(activeShot.camera.instance);
+        const object = instance.source_node(activeShot.camera.node);
+        if (!object || !object.isCamera)
+            throw new Error(`Project shot ${activeShot.key} camera node ${activeShot.camera.node} is not a camera`);
+        return object;
+    }
+    function dispose() {
+        if (disposed)
+            return;
+        disposed = true;
+        stopActions();
+        spatial.dispose();
+        for (const instance of instances.values())
+            instance.mixer.uncacheRoot(instance.asset_root);
+        projectRoot.clear();
+        if (options.dispose_assets ?? true)
+            for (const asset of assets.values())
+                disposeThreeAsset3D(asset);
+        assets.clear();
+        instances.clear();
+    }
+    return {
+        project,
+        root: projectRoot,
+        combined,
+        assets,
+        instances,
+        spatial,
+        active_actions: activeActions,
+        selectShot,
+        sample,
+        camera,
+        dispose,
+    };
+}

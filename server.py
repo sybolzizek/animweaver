@@ -17,11 +17,92 @@ from comparison import Alignment, PointPair, compare
 import film_export
 from film_tools import register_film_tools
 from image_tools import register_image_tools
+from kernel_tools import register_kernel_tools
 from motion_tools import register_motion_tools
 from package_tools import register_package_tools
 from scene_export import run_job
 
 MATERIAL_ID = re.compile(r"[0-9a-f]{24}")
+
+KERNEL_MODULES = [
+    {
+        "module": "project-3d.mjs",
+        "owner": "AnimWeaver",
+        "use": "persist source assets, instances, shots, cameras and source animation choices",
+    },
+    {
+        "module": "three-runtime.mjs",
+        "owner": "Three.js + three-mesh-bvh",
+        "use": "load GLB into native Three objects, play source animation and query static or deforming geometry",
+    },
+    {
+        "module": "three-project-runtime.mjs",
+        "owner": "AnimWeaver",
+        "use": "open a Project3D as native Three instances and sample an explicit shot",
+    },
+    {
+        "module": "three-asset-pipeline.mjs",
+        "owner": "glTF Transform + Khronos glTF Validator + meshoptimizer",
+        "use": "validate and explicitly optimize GLB delivery assets",
+    },
+    {
+        "module": "three-refs.mjs + three-controller.mjs + three-shot.mjs",
+        "owner": "AnimWeaver",
+        "use": "resolve native objects and run caller-ordered, frame-exact project shot code",
+    },
+    {
+        "module": "three-camera-ops.mjs + three-surface-anchor.mjs + three-shot-inspector.mjs",
+        "owner": "AnimWeaver over native Three objects",
+        "use": "frame cameras, follow deforming surfaces and report factual shot violations",
+    },
+    {
+        "module": "three-rig-ops.mjs",
+        "owner": "AnimWeaver over Three.js CCDIKSolver",
+        "use": "apply native-bone FK, drive explicit contact targets and solve declared CCD chains",
+    },
+    {
+        "module": "three-render-pipeline.mjs",
+        "owner": "AnimWeaver over Three WebGLRenderer and EffectComposer",
+        "use": "configure output, HDR/PMREM environments, shadows, explicit official passes and pixel inspection",
+    },
+    {
+        "module": "three-material-ops.mjs + three-render-session.mjs",
+        "owner": "AnimWeaver over native Three materials and browser output",
+        "use": "isolate instance materials and connect validated shot frames to RGBA and PNG output",
+    },
+]
+
+
+def kernel_capability_report() -> dict:
+    """Describe the small public 3D boundary and the upstream systems behind it."""
+    return {
+        "schema_version": 4,
+        "boundary": "Project references and thin orchestration over native Three and glTF objects.",
+        "not_owned": [
+            "geometry, scene graph, cameras, materials, animation, skeletons or skinning",
+            "DCC authoring and offline rendering",
+            "asset repair, rigging or aesthetic decisions",
+            "a second render graph, shader language or physics engine",
+        ],
+        "coordinate_system": {
+            "handedness": "right",
+            "up_axis": "+Y",
+            "camera_forward": "-Z",
+            "matrix_layout": "column-major",
+            "angles": "radians",
+        },
+        "access": {
+            "mcp": "image, editable cutout-scene, Project3D, package and film workflows",
+            "javascript": "native Three/glTF runtime and asset validation",
+            "dcc": "Blender Lab MCP, configured separately",
+            "guide": "reference-materials://guide/kernel",
+        },
+        "modules": KERNEL_MODULES,
+        "development_focus": "High-quality motion for 3D assets across geometry detail levels.",
+        "acceptance": {
+            "scope": "Motion quality requires rendered playback; API validity alone is insufficient.",
+        },
+    }
 
 
 class Materials:
@@ -184,6 +265,15 @@ def serve(root):
     def compositing_guide() -> str:
         return Path(__file__).with_name("AGENT-GUIDE.md").read_text(encoding="utf-8")
 
+    @mcp.resource("reference-materials://guide/kernel", mime_type="text/markdown")
+    def kernel_guide() -> str:
+        return Path(__file__).with_name("KERNEL-GUIDE.md").read_text(encoding="utf-8")
+
+    @mcp.tool()
+    def inspect_animweaver_kernel() -> dict:
+        """List public kernel modules and their checked-in acceptance evidence; does not run a scene."""
+        return kernel_capability_report()
+
     @mcp.tool()
     def register_original(path: str) -> dict:
         """Snapshot an image from the workspace and return the material ID and original dimensions."""
@@ -338,6 +428,7 @@ def serve(root):
         return Image(data=stream.getvalue(), format="png")
 
     register_image_tools(mcp, work)
+    register_kernel_tools(mcp, work)
     register_motion_tools(mcp, work)
     register_film_tools(mcp, work)
     register_package_tools(mcp, work)

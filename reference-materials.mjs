@@ -9,11 +9,22 @@ import { fileURLToPath } from 'node:url';
 const [command, ...args] = process.argv.slice(2);
 const here = dirname(fileURLToPath(import.meta.url));
 const {name, version} = JSON.parse(readFileSync(join(here, 'package.json'), 'utf8'));
-const help = 'Usage: reference-materials setup --workspace <directory> [--client codex|claude|config] [--browser <executable> | --materials-only]';
+const help = [
+  'Usage:',
+  '  reference-materials setup --workspace <directory> [--client codex|claude|config] [--browser <executable> | --materials-only]',
+  '  reference-materials paths',
+  '  reference-materials asset <model.glb|model.gltf> --out <new-directory> [--asset-root <directory>] [--include <file>]',
+  '  reference-materials preview <production.mjs> [--width 1920 --height 1080]',
+  '  reference-materials render <production.mjs> --out <new-directory> [--video] [--frames 0,90]',
+  '  reference-materials skill --out <new-skill-directory>',
+].join('\n');
 if (!command || ['-h', '--help'].includes(command)) {
   console.log(help);
 } else if (command === '--version') {
   console.log(version);
+} else if (['paths','asset','preview','render','skill'].includes(command)) {
+  try { await (await import('./production-cli.mjs')).runProductionCommand(command,args); }
+  catch(error) { console.error(error.message);process.exitCode=1; }
 } else if (command !== 'setup') {
   console.error(help);
   process.exitCode = 2;

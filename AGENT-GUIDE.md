@@ -67,3 +67,32 @@ MediaPipe 或 OpenPose 已经给出人体关键点时，先用 `register_pose_re
 - 使用音轨时先 `register_audio`，让工程和 `.animweaver` 包引用音频快照。换音轨通过 `revise_film_project` 生成新版本，不覆盖旧素材。
 
 交接整片时使用 `export_animweaver_project` 和 `import_animweaver_project`。导入结果中的 `project.id` 才是可继续修订和渲染的根；各场景、动作参考、图片和音频会随依赖闭包一起校验和安装。
+
+## 使用三维资产
+
+三维内容以 GLB/glTF 为资产真源。不要把 Three.js 已有的几何、材质、相机、骨骼、蒙皮、Morph 或 AnimationClip 翻译成另一套 AnimWeaver 数据结构。
+
+- 在 Blender 中需要制作、修复、绑定或烘焙时使用外部 Blender Lab MCP；导出 GLB 后再进入项目。
+- Khronos 校验只证明 glTF 结构合法，不证明 Blender 外观等价。Eevee `ShaderToRGB`、程序节点、OSL 和不受支持的灯光必须在 Blender 中转换成 glTF 可表达的 Principled PBR 或烘焙贴图，并用导入 Three 后的实际帧对照 Blender 参考；不要让 AnimWeaver 按材质名称猜修复。
+- 先用 `three-asset-pipeline.mjs` 验证源文件。优化只对交付副本显式执行，之后再次验证。
+- Project3D 只记录资产、实例、父子关系、镜头相机和要播放的源 Clip。没有明确提交的构图、动作或资产修复不能由运行时猜测。
+- 用 `three-project-runtime.mjs` 打开项目；用返回的原生 Three Scene、Camera 和 `AnimationMixer` 继续制作。表面命中与遮挡查询使用同一棵对象树上的 `three-mesh-bvh`，不要从截图反推位置。
+- 修改蒙皮、Morph 或对象矩阵后先采样动作并 refit 查询结构；切换镜头时使用 Project3D 中明确的可见实例和相机节点。
+- 用 `defineThreeShot3D` 写一个作品自己的镜头模块。控制器严格按传入数组执行：先放改变对象关系的控制器，再放构图控制器，最后把只读验收器放进 `inspectors`。
+- 需要物体跟随变形表面时保存三角形与重心坐标，不保存一次性的射线命中对象。逐帧挂点会读取当前蒙皮或 Morph 后的顶点位置。
+- `framePerspectiveCamera3D` 和跟随控制器只解决明确的空间操作，不替 Agent 选择镜头语言。用 shot inspector 检查实际投影边界、非有限矩阵、奇异变换和挂点残差。
+- 已有 glTF 绑定需要镜头内修正时，FK 控制器只接收原生 Quaternion；不要为了几帧动作再造关键帧格式。两骨或短链接触使用 `three-rig-ops.mjs` 的 Three CCD 适配器，目标、末端和 links 必须属于同一 Skeleton，links 按末端父级向上排列。
+- 接触目标先由明确的场景标记或表面挂点驱动，再运行 IK，最后由 Inspector 比较末端和目标的真实世界位置。不要只凭画面看起来接近就放宽残差，也不要把错误骨链交给求解器碰运气。
+- 最终三维画面使用 `three-render-pipeline.mjs`。先明确输出尺寸、色彩空间、tone mapping、曝光和阴影类型，再装配实际 HDR／PMREM 环境、灯光及材质；不要用一套固定灯光冒充所有场景的美术方案。
+- EffectComposer 只负责组织调用方明确选择的官方 Pass。基础链固定为 `RenderPass → caller passes → OutputPass`，需要 Bloom、景深或调色时由镜头代码显式加入并单独验收，不按素材名字自动套效果。
+- 交付前同时运行 PBR 场景检查和像素检查。缺少环境或灯光、没有承影对象、全透明、近乎全黑和大量通道截断都是事实信号；阈值和是否可接受由作品决定，工具不生成审美分数。
+- 同源 GLB 的实例默认共享 Material。只改某个实例时先创建材质隔离作用域，再修改克隆出的原生 Material；不要直接改共享材质后再逐个实例补救。Geometry 和 Texture 仍然共享，若贴图内容本身也要独立，应由资产管线明确生成另一份 Texture。
+- 用 Render Session 输出帧时，严格模式下先处理 Controller／Inspector 错误，再读取 RGBA 或 PNG。完整镜头使用 `renderSequence()` 按升序流式交付，不要并发调用同一个 Session；返回报告中的事件数、诊断计数与像素范围是实际渲染事实。Session 不拥有 Shot、Pipeline、Runtime 和 Renderer，完成后按 Session、材质隔离、Pipeline、Shot、Runtime、Renderer 的关系显式释放。
+- 随机跳帧只对无历史状态的 Pass 有确定语义。景深、Bloom 等普通单帧 Pass 可直接使用；依赖历史缓冲的时间抗锯齿、运动模糊或累积曝光必须由作品代码定义重置和预滚，不能假定任意帧直接采样等价于顺序播放。
+- 关闭项目时调用运行时的 `dispose()`。源资产只加载一次，多个实例共享其资产数据但保持各自的 Object3D、Mixer 和可见性。
+
+当前三维层不自动生成模型、骨架、绑定、重定向、镜头语言、灯光方案或特效设计。它可以求解已经明确声明的原生 Three CCD 骨链，并执行明确装配的 Three 渲染链，但不会猜测哪根骨骼应承担什么动作或什么画面风格合适。需要新增通用制作算子时，它应直接消费和返回 Three／glTF／Blender 的原生对象，并满足 [BOUNDARY.md](BOUNDARY.md) 中的边界，不能再造平行引擎。
+
+随包提供独立的原生制作宿主与完整可编辑范例：`reference-materials paths` 定位安装目录，`reference-materials example iris --out <新目录>` 复制源码，再通过 `preview`／`render` 使用。分件展开和 softbox／PMREM 装配操作位于 `operators/`；可选 Skill 位于 `skills/animweaver/`。接口与输出边界见 [PRODUCTION-GUIDE.md](PRODUCTION-GUIDE.md)，它不改变现有 cutout film 与 `.animweaver` 归档范围。
+
+已有三角网格的局部保形编辑、分区、形变检查与残差分频见 [surface_edit](operators/surface_edit/README.md)。可选外部 Python 环境需要 NumPy 和 SciPy，默认安装无需额外依赖。

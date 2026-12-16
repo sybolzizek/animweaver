@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>三视图 · 网格对照</title>
+<style>
+*{box-sizing:border-box}body{background:#14171b;color:#f2f4f8;font:15px system-ui;margin:0;display:grid;min-height:100dvh;place-items:center}
+main{width:min(96vw,calc((100dvh - 132px)*var(--aspect)),1000px);min-width:min(96vw,420px)}
+header,footer{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;padding:13px 0}
+button,select{background:#282e37;border:1px solid #414853;color:inherit;padding:7px 12px;border-radius:6px;font:inherit;cursor:pointer}
+button[aria-pressed=true]{background:#baeade;color:#11232a}label{color:#bbcad4}select{color:white}
+#stage{width:100%;aspect-ratio:var(--aspect);position:relative;overflow:hidden;background:#62656a;touch-action:none;cursor:ew-resize}
+#stage img{position:absolute;height:100%;top:0;pointer-events:none;user-select:none;max-width:none}
+#left{position:absolute;inset:0;background:#62656a;clip-path:inset(0 calc(100% - var(--cut)) 0 0)}
+#split{position:absolute;top:0;bottom:0;left:var(--cut);width:1px;background:#fff;box-shadow:0 0 4px #000}
+#split:after{position:absolute;content:"‹  ›";text-align:center;line-height:33px;top:50%;left:-17px;width:34px;height:34px;border-radius:20px;background:#181e26d9;border:1px solid #fff9}
+input{width:100%;accent-color:#aee3d6}footer{padding-top:8px}
+</style>
+<main>
+<header><nav><button>正面</button> <button>斜面</button> <button>侧面</button></nav><label>放大 <select id="zoom"><option value="1">1×</option><option value="1.65">1.65×</option><option value="2">2×</option></select></label></header>
+<div id="stage"><img id="rightImage" alt="右图"><div id="left"><img id="leftImage" alt="左图"></div><div id="split"></div></div>
+<footer><input type="range" min="0" max="100" value="50" aria-label="分界线"><label>左图 <select id="a"></select></label><label>右图 <select id="b"></select></label></footer>
+</main>
+<script>
+const files=__FILES__, $=id=>document.getElementById(id), stage=$('stage'),slider=document.querySelector('input'),buttons=[...document.querySelectorAll('button')];
+let view=0;
+for(const id of ['a','b']) ['参考图','原始底模','初拟合','最终灰模'].forEach((label,i)=>$(id).add(new Option(label,i)));
+$('b').value=3;
+function update(){
+ buttons.forEach((btn,i)=>btn.setAttribute('aria-pressed',i===view));
+ for(const [id,name] of [['a','leftImage'],['b','rightImage']]){
+   const index=Number($(id).value),img=$(name);
+   img.src=files[index?1+view*3+index-1:0];
+   img.style.width=index?'100%':'300%';
+   img.style.left=(index?0:-100*view)+'%';
+   img.style.transformOrigin=(index?50:(view+.5)*100/3)+'% 50%';
+   img.style.transform='scale('+$('zoom').value+')';
+ }
+}
+buttons.forEach((btn,i)=>btn.onclick=()=>{view=i;update()});
+document.querySelectorAll('select').forEach(el=>el.onchange=update);
+function split(){stage.style.setProperty('--cut',slider.value+'%')}
+function drag(e){const r=stage.getBoundingClientRect(); slider.value=(e.clientX-r.left)*100/r.width;split()}
+stage.onpointerdown=e=>{stage.setPointerCapture(e.pointerId);drag(e)};
+stage.onpointermove=e=>{if(stage.hasPointerCapture(e.pointerId))drag(e)};
+slider.oninput=split;split();update();
+</script></html>

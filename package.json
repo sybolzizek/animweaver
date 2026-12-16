@@ -1,8 +1,8 @@
 {
   "name": "reference-materials-mcp",
-  "version": "0.3.0",
+  "version": "0.6.0",
   "license": "MIT",
-  "description": "Local MCP tools for editable image cutouts, motion and compositing",
+  "description": "Agent tools for high-quality motion on native 3D assets, shot orchestration and delivery",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/sybolzizek/animweaver.git"
@@ -18,9 +18,14 @@
   },
   "files": [
     "reference-materials.mjs",
+    "production-cli.mjs",
+    "production-host.mjs",
+    "production-assets.mjs",
+    "skills/animweaver/",
     "install_mcp.py",
     "requirements.txt",
     "server.py",
+    "kernel_tools.py",
     "comparison.py",
     "cutout_scene.py",
     "cutout_tree.py",
@@ -34,6 +39,21 @@
     "film_export.py",
     "render-film.mjs",
     "pose_adapters.py",
+    "project-3d.mjs",
+    "project-3d-cli.mjs",
+    "three-runtime.mjs",
+    "three-project-runtime.mjs",
+    "three-asset-pipeline.mjs",
+    "three-refs.mjs",
+    "three-controller.mjs",
+    "three-shot.mjs",
+    "three-camera-ops.mjs",
+    "three-surface-anchor.mjs",
+    "three-shot-inspector.mjs",
+    "three-rig-ops.mjs",
+    "three-render-pipeline.mjs",
+    "three-render-session.mjs",
+    "three-material-ops.mjs",
     "package_tools.py",
     "scene_package.py",
     "scene_appearance.py",
@@ -49,19 +69,36 @@
     "cutout-*.mjs",
     "render-cutout.mjs",
     "src/",
+    "KERNEL-GUIDE.md",
+    "BOUNDARY.md",
+    "PRODUCTION-GUIDE.md",
+    "BLENDER-INTEGRATION.md",
     "AGENT-GUIDE.md",
-    "examples/paper-signal.py"
+    "operators/",
+    "three-motion.mjs",
+    "three-curves.mjs",
+    "three-trajectory.mjs",
+    "templates/asset-production/"
   ],
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "prepack": "npm run build",
-    "install-browser": "playwright-core install --only-shell chromium"
+    "install-browser": "playwright-core install --only-shell chromium",
+    "check": "npm run build",
+    "test:motion": "npm run build && node --test tests/motion.test.mjs tests/trajectory.test.mjs tests/camera.test.mjs tests/asset-repack.test.mjs"
   },
   "dependencies": {
+    "@gltf-transform/core": "^4.5.1",
+    "@gltf-transform/extensions": "^4.5.1",
+    "@gltf-transform/functions": "^4.5.1",
+    "gltf-validator": "^2.0.0-dev.3.10",
+    "meshoptimizer": "^1.3.0",
     "playwright-core": "1.58.2",
-    "three": "0.187.0"
+    "three": "0.187.0",
+    "three-mesh-bvh": "^0.10.0"
   },
   "devDependencies": {
+    "@types/three": "^0.187.0",
     "typescript": "5.9.3"
   }
 }
