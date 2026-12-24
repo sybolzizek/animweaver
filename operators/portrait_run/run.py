@@ -10,8 +10,16 @@ import time
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-BASE = HERE.parents[3]
-sys.path.insert(0, str(HERE.parents[1]))
+PACKAGE = HERE.parent.parent
+sys.path.insert(0, str(PACKAGE))
+
+
+def default_lab():
+    # Only the source checkout has a sibling experiments directory. Installed
+    # packages can be arbitrarily close to a filesystem root.
+    return Path(
+        os.getenv("ANIMWEAVER_LAB") or PACKAGE.parent.parent / "experiments/flame-lab"
+    )
 
 
 def main():
@@ -23,7 +31,7 @@ def main():
     parser.add_argument(
         "--lab",
         type=Path,
-        default=Path(os.getenv("ANIMWEAVER_LAB", BASE / "experiments/flame-lab")),
+        default=default_lab(),
     )
     parser.add_argument(
         "--blender", default=os.getenv("ANIMWEAVER_BLENDER") or shutil.which("blender")
@@ -396,7 +404,7 @@ def main():
 def check_runtime():
     import importlib
 
-    lab = Path(os.getenv("ANIMWEAVER_LAB", BASE / "experiments/flame-lab")).resolve()
+    lab = default_lab().resolve()
 
     def missing(names):
         errors = {}
@@ -446,10 +454,16 @@ def check_runtime():
         from surface_pass import model_paths
 
         models = {str(p): p.is_file() for p in model_paths()}
+    else:
+        # Configured files can still be checked without a lab or numeric imports.
+        for key in ("AW_MOGE", "AW_PARSING"):
+            if path := os.getenv(key):
+                models[str(Path(path))] = Path(path).is_file()
     print(
         json.dumps(
             dict(
                 python=sys.executable,
+                python_version=sys.version.split()[0],
                 import_errors=base,
                 lab=str(lab),
                 portrait_errors=dependencies,

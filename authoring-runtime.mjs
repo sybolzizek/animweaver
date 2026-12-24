@@ -6,6 +6,7 @@ import {fileURLToPath} from 'node:url';
 import {parseArgs} from 'node:util';
 
 const root=dirname(fileURLToPath(import.meta.url));
+export const {name,version}=JSON.parse(readFileSync(join(root,'package.json'),'utf8'));
 const profile=resolve(process.env.ANIMWEAVER_CONFIG || join(homedir(),'.animweaver','runtime.json'));
 const settings={python:'ANIMWEAVER_PYTHON',blender:'ANIMWEAVER_BLENDER',lab:'ANIMWEAVER_LAB',
   moge:'AW_MOGE',parsing:'AW_PARSING'};
@@ -39,6 +40,19 @@ export function runtime(){
   return {env,python,blender};
 }
 
+export function setupPython(){
+  const {env,python}=runtime();
+  const selected=env.ANIMWEAVER_PYTHON||env.REFERENCE_PYTHON;
+  const candidates=selected?[[python]]:process.platform==='win32'
+    ?[['py','-3'],['python'],['python3']]:[['python3'],['python']];
+  const command=candidates.find(([exe,...flags])=>spawnSync(exe,[
+    ...flags,'-c','import sys; sys.exit(sys.version_info < (3, 11))',
+  ],{stdio:'ignore',windowsHide:true}).status===0);
+  if(!command)throw Error('Setup requires Python 3.11+'+(selected?' (selected: '+selected+')':'')+
+    '. Set ANIMWEAVER_PYTHON or run animweaver configure --python <exe>.');
+  return command;
+}
+
 export function launch(command,args,options={}){
   const {env,python,blender}=runtime();
   const flags=command==='blender'?['--background','--factory-startup','--disable-autoexec','--python-exit-code','1',
@@ -55,10 +69,18 @@ export async function doctor(){
     return result.status===0?{ok:true,output:result.stdout.trim()}:
       {ok:false,error:result.error?.message||result.stderr?.trim().slice(-800)||'Probe failed'};
   }
-  const report={profile,python,blender};
+  const report={root,version,node_version:process.versions.node,profile,python,blender};
   const check=probe(python,['-X','utf8',join(root,'operators/portrait_run/run.py'),'--check-runtime']);
-  if(check.ok)Object.assign(report,JSON.parse(check.output.trim().split('\n').at(-1)));
-  else report.python_error=check.error;
+  if(check.ok){
+    try{Object.assign(report,JSON.parse(check.output.trim().split('\n').at(-1)));}
+    catch{report.python_error='Python runtime check returned invalid JSON';}
+  }else report.python_error=check.error;
+  if(report.python_error){
+    report.dense_models={};
+    for(const path of [env.AW_MOGE,env.AW_PARSING].filter(Boolean)){
+      report.dense_models[path]=statSync(path,{throwIfNoEntry:false})?.isFile()??false;
+    }
+  }
   for(const [label,exe,args] of [['blender_version',blender,['--version']],['ffmpeg',env.REFERENCE_FFMPEG||'ffmpeg',['-version']]]){
     const info=probe(exe,args);
     report[label]=info.ok?info.output.split(/\r?\n/)[0]:info;

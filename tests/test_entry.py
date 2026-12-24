@@ -4,6 +4,7 @@ import json
 import os
 from pathlib import Path
 import shutil
+import struct
 import subprocess
 import sys
 import tempfile
@@ -16,7 +17,125 @@ from mcp.client.stdio import stdio_client
 ROOT = Path(os.environ.get("ANIMWEAVER_TEST_ROOT", Path(__file__).resolve().parents[1]))
 
 
+class RuntimeTest(unittest.TestCase):
+    def test_portrait_probe_under_shallow_install_without_dependencies(self):
+        # Exercise the installed path layout without writing at filesystem root.
+        probe = """
+from importlib.util import spec_from_file_location, module_from_spec
+from pathlib import Path
+import sys
+spec = spec_from_file_location('portrait', sys.argv[1])
+module = module_from_spec(spec)
+module.__file__ = str(Path(Path.cwd().anchor) / 'operators/portrait_run/run.py')
+spec.loader.exec_module(module)
+module.check_runtime()
+"""
+        with tempfile.TemporaryDirectory() as folder:
+            model = Path(folder) / "model.onnx"
+            model.touch()
+            lab = Path(folder) / "missing"
+            result = subprocess.check_output(
+                [
+                    sys.executable,
+                    "-I",
+                    "-S",
+                    "-c",
+                    probe,
+                    str(ROOT / "operators/portrait_run/run.py"),
+                ],
+                env={**os.environ, "ANIMWEAVER_LAB": str(lab), "AW_MOGE": str(model)},
+                cwd=folder,
+            )
+            report = json.loads(result)
+            self.assertEqual(Path(report["lab"]), lab.resolve())
+            self.assertTrue(report["dense_models"][str(model)])
+            self.assertIn("lab", report["portrait_errors"])
+
+
 class EntryTest(unittest.IsolatedAsyncioTestCase):
+    async def test_multipart_gltf_requires_an_enclosing_workspace_folder(self):
+        with tempfile.TemporaryDirectory() as directory:
+            workspace = Path(directory) / "workspace"
+            models = workspace / "actor" / "models"
+            buffers = workspace / "actor" / "buffers"
+            models.mkdir(parents=True)
+            buffers.mkdir()
+            triangle = struct.pack("<9f", 0, 0, 0, 1, 0, 0, 0, 1, 0)
+            (buffers / "mesh.bin").write_bytes(triangle)
+            document = {
+                "asset": {"version": "2.0"},
+                "scenes": [{"nodes": [0]}],
+                "nodes": [{"mesh": 0}],
+                "meshes": [{"primitives": [{"attributes": {"POSITION": 0}}]}],
+                "accessors": [
+                    {
+                        "bufferView": 0,
+                        "componentType": 5126,
+                        "count": 3,
+                        "type": "VEC3",
+                        "min": [0, 0, 0],
+                        "max": [1, 1, 0],
+                    }
+                ],
+                "bufferViews": [{"buffer": 0, "byteLength": len(triangle)}],
+                "buffers": [
+                    {"uri": "../buffers/mesh.bin", "byteLength": len(triangle)}
+                ],
+            }
+            source = "actor/models/scene.gltf"
+            (workspace / source).write_text(json.dumps(document))
+            params = StdioServerParameters(
+                command=sys.executable,
+                args=[str(ROOT / "server.py"), "--workspace", str(workspace)],
+                env={"ANIMWEAVER_CONFIG": str(workspace / "runtime.json")},
+            )
+            async with (
+                stdio_client(params) as streams,
+                ClientSession(*streams) as client,
+            ):
+                await client.initialize()
+                for options in [
+                    {},
+                    {"asset_root": ""},
+                    {"asset_root": ".."},
+                    {"asset_root": "actor/buffers"},
+                    {"asset_root": source},
+                ]:
+                    blocked = await client.call_tool(
+                        "init_animation",
+                        {"output": "blocked", "source": source, **options},
+                    )
+                    self.assertTrue(blocked.isError, str(blocked.content))
+                    self.assertFalse((workspace / "blocked").exists())
+                info = await client.call_tool(
+                    "inspect_animation_asset", {"path": source, "asset_root": "actor"}
+                )
+                self.assertFalse(info.isError, str(info.content))
+                self.assertEqual(
+                    json.loads(info.content[0].text)["source"], "models/scene.gltf"
+                )
+                result = await client.call_tool(
+                    "init_animation",
+                    {"output": "shot", "source": source, "asset_root": "actor"},
+                )
+                self.assertFalse(result.isError, str(result.content))
+                self.assertEqual(
+                    (workspace / "shot/assets/buffers/mesh.bin").read_bytes(), triangle
+                )
+                self.assertEqual(
+                    (workspace / "shot/assets/models/scene.gltf").read_bytes(),
+                    (workspace / source).read_bytes(),
+                )
+                (Path(directory) / "escape.bin").write_bytes(triangle)
+                document["buffers"][0]["uri"] = "../../../escape.bin"
+                (workspace / source).write_text(json.dumps(document))
+                escaped = await client.call_tool(
+                    "init_animation",
+                    {"output": "escaped", "source": source, "asset_root": "."},
+                )
+                self.assertTrue(escaped.isError)
+                self.assertFalse((workspace / "escaped").exists())
+
     @unittest.skipUnless(os.getenv("ANIMWEAVER_BLENDER"), "needs Blender")
     async def test_character_handoff(self):
         with tempfile.TemporaryDirectory() as directory:

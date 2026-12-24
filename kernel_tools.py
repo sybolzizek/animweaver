@@ -73,15 +73,35 @@ def register_kernel_tools(mcp, work):
             raise ValueError("Create the production outside the material store")
         return path
 
+    def asset_options(source, asset_root):
+        if asset_root is None:
+            return ()
+        if source is None or source.suffix.lower() not in (".gltf", ".glb"):
+            raise ValueError("asset_root requires a GLB or glTF source")
+        folder = work.path(asset_root)
+        if (
+            not asset_root.strip()
+            or not folder.is_dir()
+            or not source.is_relative_to(folder)
+        ):
+            raise ValueError(
+                "asset_root must be a workspace folder containing the source"
+            )
+        return ("--asset-root", folder)
+
     @mcp.tool()
     def animation_runtime() -> dict:
         """Check local Python, portrait dependencies, model files, Blender, FFmpeg and Chromium."""
         return run("doctor")
 
     @mcp.tool()
-    def inspect_animation_asset(path: str) -> dict:
-        """Inspect a workspace .blend, GLB/glTF, wardrobe cut NPZ or staged 3D production directory."""
-        return run("inspect", work.path(path))
+    def inspect_animation_asset(path: str, asset_root: str | None = None) -> dict:
+        """Inspect a workspace .blend, GLB/glTF, wardrobe cut NPZ or staged 3D production.
+
+        For glTF dependencies in sibling folders, set asset_root to their shared workspace folder.
+        """
+        source = work.path(path)
+        return run("inspect", source, *asset_options(source, asset_root))
 
     @mcp.tool()
     def build_portrait(
@@ -118,9 +138,15 @@ def register_kernel_tools(mcp, work):
         )
 
     @mcp.tool()
-    def init_animation(output: str, source: str | None = None) -> dict:
-        """Create an editable production from a cutout scene ID, scene.json, artwork, GLB or glTF."""
+    def init_animation(
+        output: str, source: str | None = None, asset_root: str | None = None
+    ) -> dict:
+        """Create an editable production from a cutout scene ID, scene.json, artwork, GLB or glTF.
+
+        For glTF dependencies in sibling folders, set asset_root to their shared workspace folder.
+        """
         args = ["init"]
+        asset = None
         if source is not None:
             asset = work.path(source)
             if not asset.is_file() and re.fullmatch(r"[0-9a-f]{24}", source):
@@ -131,7 +157,9 @@ def register_kernel_tools(mcp, work):
             if not asset.is_file():
                 raise ValueError("Choose a source file in the workspace")
             args.append(str(asset))
-        return run(*args, "--out", destination(output))
+        return run(
+            *args, *asset_options(asset, asset_root), "--out", destination(output)
+        )
 
     @mcp.resource("reference-materials://guide/project-3d", mime_type="text/markdown")
     def project_3d_guide() -> str:

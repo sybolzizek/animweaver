@@ -5,22 +5,22 @@ import { createRequire } from 'node:module';
 import { homedir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { configure, doctor, launch, name, setupPython, version } from './authoring-runtime.mjs';
 
 const [command, ...args] = process.argv.slice(2);
 const here = dirname(fileURLToPath(import.meta.url));
-const {name, version} = JSON.parse(readFileSync(join(here, 'package.json'), 'utf8'));
 const help = [
   'AnimWeaver  '+version,
   '  animweaver configure [--python <exe>] [--blender <exe>] [--lab <dir>] [--moge <file>] [--parsing <file>]',
   '  animweaver doctor                        Check the effective local runtime',
-  '  animweaver inspect <asset>               Inspect a blend, GLB, glTF, or production',
+  '  animweaver inspect <asset> [--asset-root <directory>]  Inspect a blend, GLB, glTF, or production',
   '  animweaver wear <inputs.json> <new-folder>  Register garment layers on a captured torso',
   '  animweaver evidence <new-folder> <images...>  Review relative depth, normals and support',
   '  animweaver identity-study <portrait-folder> <sheet> <new-folder> [--head groom.blend] [--body body.blend --mesh name]',
   '  animweaver compare-mesh baseline.blend candidate.blend mesh-name',
   '  animweaver assemble <body.blend> --parts <bindings.json> --out <new-directory>',
   '  animweaver tools [area] [--brief]        List areas or show one workflow',
-  '  animweaver init [image.svg|image.png|scene.json|model.glb|model.gltf] --out <new-directory>',
+  '  animweaver init [image.svg|image.png|scene.json|model.glb|model.gltf] --out <new-directory> [--asset-root <directory>]',
   '  animweaver preview <production.mjs> [--width 1920 --height 1080]',
   '  animweaver render <production.mjs> --out <new-directory> [--video] [--frames 0,90]',
   '  animweaver python <script.py> [args...]',
@@ -56,7 +56,6 @@ if (!command || ['-h', '--help'].includes(command)) {
   }
 } else if (['doctor','configure'].includes(command)) {
   try {
-    const {configure,doctor}=await import('./authoring-runtime.mjs');
     console.log(JSON.stringify(command==='doctor'?await doctor():configure(args),null,2));
   } catch(error){console.error(error.message); process.exitCode=1;}
 } else if (['python','portrait','blender','reconstruct','groom','identity-study','evidence','wear'].includes(command)) {
@@ -64,7 +63,6 @@ if (!command || ['-h', '--help'].includes(command)) {
     console.error(help);
     process.exitCode = 2;
   } else {
-    const {launch}=await import('./authoring-runtime.mjs');
     const script={evidence:'reference_readout', 'identity-study':'portrait_identity',
       groom:'groom_project',reconstruct:'reference_project',wear:'wear_project'}[command];
     const cp=script
@@ -80,15 +78,8 @@ if (!command || ['-h', '--help'].includes(command)) {
   console.error(help);
   process.exitCode = 2;
 } else {
-  const candidates = process.env.REFERENCE_PYTHON ? [[process.env.REFERENCE_PYTHON]] :
-    process.platform === 'win32' ? [['py', '-3'], ['python'], ['python3']] : [['python3'], ['python']];
-  const python = candidates.find(([name, ...flags]) => spawnSync(name, [
-    ...flags, '-c', 'import sys; sys.exit(sys.version_info < (3, 11))',
-  ], {stdio:'ignore', windowsHide:true}).status === 0);
-  if (!python) {
-    console.error('Python 3.11+ is required for image processing. Install it or set REFERENCE_PYTHON.');
-    process.exitCode = 1;
-  } else {
+  try {
+    const python = setupPython();
     const base = process.platform === 'win32' ? (process.env.LOCALAPPDATA || join(homedir(), 'AppData', 'Local')) :
       process.platform === 'darwin' ? join(homedir(), 'Library', 'Caches') : (process.env.XDG_CACHE_HOME || join(homedir(), '.cache'));
     const cp = spawnSync(python[0], [...python.slice(1), join(here, 'install_mcp.py'), ...args], {
@@ -101,5 +92,5 @@ if (!command || ['-h', '--help'].includes(command)) {
     });
     if (cp.error) console.error(cp.error.message);
     process.exitCode = cp.status ?? 1;
-  }
+  } catch(error){console.error(error.message);process.exitCode=1;}
 }
