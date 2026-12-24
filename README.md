@@ -1,6 +1,6 @@
 [![AnimWeaver — Agent-driven 3D animation. Compare clay and final renders of Jamie’s complete Critical Art.](https://raw.githubusercontent.com/sybolzizek/animweaver/main/showcase/final/cover.jpg)](https://raw.githubusercontent.com/sybolzizek/animweaver/main/showcase/compare/jamie.mp4)
 
-[**Watch the full comparison**](https://raw.githubusercontent.com/sybolzizek/animweaver/main/showcase/compare/jamie.mp4) &nbsp; / &nbsp; [Clay pass](showcase/README.md) &nbsp; / &nbsp; [How it works](#how-it-works) &nbsp; / &nbsp; [Quick start](#quick-start) &nbsp; / &nbsp; [Agent setup](#agent-setup) &nbsp; / &nbsp; [中文](showcase/PRODUCTION.zh-CN.md)
+[**Watch the full comparison**](https://raw.githubusercontent.com/sybolzizek/animweaver/main/showcase/compare/jamie.mp4) &nbsp; / &nbsp; [Clay pass](showcase/README.md) &nbsp; / &nbsp; [How it works](#how-it-works) &nbsp; / &nbsp; [Quick start](#quick-start) &nbsp; / &nbsp; [npm](https://www.npmjs.com/package/animweaver) &nbsp; / &nbsp; [Agent setup](#agent-setup) &nbsp; / &nbsp; [中文](showcase/PRODUCTION.zh-CN.md)
 
 **AnimWeaver lets coding agents produce high-quality 3D animation under human direction.** A director supplies references, calls the performance and reviews the renders. The agent builds or adapts the characters, fits clothing, choreographs the action, operates the camera and renders the shot. The production stays editable in code, Blender and Three.js.
 
@@ -75,33 +75,35 @@ The agent chooses the motion and camera for this particular performance. AnimWea
 
 ## Quick start
 
-Use Node.js 22 or later. From a checkout, try a model you already have.
+Use Node.js 22 or later. Install [AnimWeaver from npm](https://www.npmjs.com/package/animweaver) and start an editable shot.
 
 ```sh
-npm ci
-npm run build
-node reference-materials.mjs tools motion --brief
-node reference-materials.mjs init ./model.glb --out ./shot
-node reference-materials.mjs preview ./shot/production.mjs
+npm install -g animweaver
+animweaver tools motion --brief
+animweaver init --out ./shot
+animweaver preview ./shot/production.mjs
 ```
 
-Open the preview URL and edit `shot/production.mjs`. Press Ctrl+C to stop the server. With FFmpeg on your PATH, export the same entry to video.
+Open the preview URL and edit `shot/production.mjs`. Press Ctrl+C to stop the server. To start from your own model, use `animweaver init ./model.glb --out ./model-shot`. SVG, PNG and layered scene JSON also work.
+
+With FFmpeg on your PATH and a Chromium browser available, export the shot to video.
 
 ```sh
-npm run install-browser
-node reference-materials.mjs render ./shot/production.mjs --out ./render --video
+animweaver render ./shot/production.mjs --out ./render --video
 ```
 
-You can supply `--browser /path/to/chrome` instead of installing Chromium. Omit the model to create a blank canvas, or start with an SVG, PNG or layered scene JSON. For a global CLI, run `npm pack` and then `npm install -g <path-to-tgz>`. The `animweaver` package includes the tools and guides. The videos stream from GitHub and stay out of the install. The commands `animweaver` and `reference-materials` use the same entry.
+Pass `--browser /path/to/chrome` to select a browser for rendering. The npm package includes the tools and guides. The videos stay on GitHub. The commands `animweaver` and `reference-materials` use the same entry.
+
+**From source** · Run `npm ci` and `npm run build` in a checkout. Use `node reference-materials.mjs` in place of `animweaver` in the examples. Run `npm run install-browser` if you need Chromium.
 
 ## Agent setup
 
 MCP requires Python 3.11 or later. Use the [agent skill](skills/animweaver/SKILL.md) and select the client for your workspace.
 
 ```sh
-node reference-materials.mjs setup --workspace /absolute/workspace --client codex
-node reference-materials.mjs paths
-node reference-materials.mjs doctor
+animweaver setup --workspace /absolute/workspace --client codex
+animweaver paths
+animweaver doctor
 ```
 
 The CLI and MCP share [13 tool areas](tools.json). Start with `animweaver tools groom --brief` or `animation_tools(area="groom", brief=True)` and check the returned root. Omit the brief option to see examples, guides and modules. Only entries in the `mcp` field are direct MCP calls.
