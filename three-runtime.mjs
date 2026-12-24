@@ -173,9 +173,11 @@ export function createThreeSpatialIndex3D(asset) {
     };
 }
 export function resolveAssetClip3D(asset, key) {
-    const byName = asset.animations.find(clip => clip.name === key);
-    if (byName)
-        return byName;
+    if (typeof key === 'string') {
+        const byName = asset.animations.find(clip => clip.name === key);
+        if (byName)
+            return byName;
+    }
     const index = Number(key);
     if (Number.isInteger(index) && index >= 0 && index < asset.animations.length)
         return asset.animations[index];

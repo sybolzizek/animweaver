@@ -44,7 +44,20 @@ export type ThreeProjectInstance3D = {
   mixer: AnimationMixer;
   parts: ReadonlyMap<string, readonly Object3D[]>;
   source_node(nodeKey: string): Object3D | null;
+  bind_track(name: string): string;
 };
+
+/** GLTFLoader targets unnamed nodes by UUID. Only copy clips with changed bindings. */
+export function bindThreeInstanceClip3D(instance: ThreeProjectInstance3D, clip: AnimationClip) {
+  let bound = clip;
+  clip.tracks.forEach((track, index) => {
+    const name = instance.bind_track(track.name);
+    if (name === track.name) return;
+    if (bound === clip) bound = clip.clone();
+    bound.tracks[index].name = name;
+  });
+  return bound;
+}
 
 /** Browser handoff of the edited asset, excluding the studio and other instances.
  * Native clips use asset-local bindings. Pass baked clips for authored motion. */
@@ -54,7 +67,7 @@ export async function exportThreeInstanceGLB3D(
 ): Promise<ArrayBuffer> {
   const {GLTFExporter} = await import('three/addons/exporters/GLTFExporter.js');
   const result = await new GLTFExporter().parseAsync(instance.asset_root, {
-    binary:true, onlyVisible:false, animations:[...clips],
+    binary:true, onlyVisible:false, animations:clips.map(clip => bindThreeInstanceClip3D(instance, clip)),
   });
   if (!(result instanceof ArrayBuffer)) throw new Error('Expected binary glTF');
   return result;
@@ -77,8 +90,11 @@ function applyTransform(object: Object3D, declaration: ProjectInstance3D) {
   object.visible = declaration.visible ?? true;
 }
 
-function markInstance(root: Object3D, instanceKey: string) {
+function markInstance(root: Object3D, instanceKey: string, asset: ThreeAsset3D) {
+  const uuids = new Map<string, string>();
   root.traverse(object => {
+    const source = asset.node_by_key.get(object.userData.animweaver?.node_key);
+    if (source && !source.object.name) uuids.set(source.object.uuid, object.uuid);
     const sourceKey = object.userData.animweaver?.source_node_key ?? object.userData.animweaver?.node_key;
     object.userData.animweaver = {
       ...(object.userData.animweaver ?? {}),
@@ -87,6 +103,11 @@ function markInstance(root: Object3D, instanceKey: string) {
       source_node_key:`instance:${encodeURIComponent(instanceKey)}/${sourceKey ?? object.uuid}`,
     };
   });
+  return (name: string) => {
+    const dot = name.indexOf('.');
+    const uuid = uuids.get(name.slice(0, dot));
+    return uuid ? uuid + name.slice(dot) : name;
+  };
 }
 
 function sourceNode(root: Object3D, nodeKey: string) {
@@ -134,7 +155,7 @@ export async function openThreeProject3D(
   for (const declaration of project.instances) {
     const asset = assets.get(declaration.asset)!;
     const assetRoot = cloneSkeleton(asset.root);
-    markInstance(assetRoot, declaration.key);
+    const bindTrack = markInstance(assetRoot, declaration.key, asset);
     const root = new Group();
     root.name = declaration.key;
     root.userData.animweaver = {instance_key:declaration.key, asset_node_key:null};
@@ -156,6 +177,7 @@ export async function openThreeProject3D(
       root,
       mixer:new AnimationMixer(assetRoot),
       source_node:key => sourceNode(assetRoot, key),
+      bind_track:bindTrack,
     };
     instances.set(declaration.key, instance);
   }
@@ -200,7 +222,8 @@ export async function openThreeProject3D(
     try {
       for (const instance of instances.values()) {
         const segments = (shot.clips ?? []).filter(c => c.instance === instance.declaration.key)
-          .map(c => ({...c, clip:resolveAssetClip3D(instance.source, c.clip)}));
+          .map(c => ({...c, tracks:c.tracks?.map(instance.bind_track),
+            clip:bindThreeInstanceClip3D(instance, resolveAssetClip3D(instance.source, c.clip))}));
         const sequence = createThreeMotionSequence3D(instance.asset_root, segments, {mixer:instance.mixer});
         motionSequences.push(sequence);
         for (const [key, action] of sequence.actions) activeActions.set(key, action);

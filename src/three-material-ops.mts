@@ -65,9 +65,9 @@ export function isolateThreeInstanceMaterials3D(
         throw new Error(`Three material node ${ref.instance} leaves instance ${options.instance}`);
       const object = resolveThreeNodeRef3D(runtime, ref);
       assertInstanceNode(options.instance, object);
-      return object;
+      return object === instance.root ? instance.asset_root : object;
     })
-    : [instance.root];
+    : [instance.asset_root];
   const meshes = collectMeshes(roots);
   if (!meshes.length) throw new Error(`Three material isolation for ${options.instance} contains no meshes`);
   const originals = new Map<Mesh, MeshMaterial>();
@@ -113,7 +113,7 @@ export function inspectThreeMaterialSharing3D(
   const target = runtime.instances.get(instanceKey);
   if (!target) throw new Error(`Three project instance ${instanceKey} does not exist`);
   const owners = new Map<Material, Set<string>>();
-  for (const [key, instance] of runtime.instances) instance.root.traverse(object => {
+  for (const [key, instance] of runtime.instances) instance.asset_root.traverse(object => {
     const mesh = object as Mesh;
     if (!mesh.isMesh) return;
     for (const material of materialList(mesh.material)) {
@@ -123,7 +123,7 @@ export function inspectThreeMaterialSharing3D(
     }
   });
   const materials = new Set<Material>();
-  target.root.traverse(object => {
+  target.asset_root.traverse(object => {
     const mesh = object as Mesh;
     if (mesh.isMesh) materialList(mesh.material).forEach(material => materials.add(material));
   });

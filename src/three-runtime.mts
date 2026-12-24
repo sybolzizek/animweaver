@@ -290,9 +290,11 @@ export function createThreeSpatialIndex3D(asset: ThreeAsset3D) {
   };
 }
 
-export function resolveAssetClip3D(asset: ThreeAsset3D, key: string) {
-  const byName = asset.animations.find(clip => clip.name === key);
-  if (byName) return byName;
+export function resolveAssetClip3D(asset: ThreeAsset3D, key: string | number) {
+  if (typeof key === 'string') {
+    const byName = asset.animations.find(clip => clip.name === key);
+    if (byName) return byName;
+  }
   const index = Number(key);
   if (Number.isInteger(index) && index >= 0 && index < asset.animations.length)
     return asset.animations[index];

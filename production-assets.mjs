@@ -15,7 +15,11 @@ function sourceTimeline(document){
   const fps=Number.isFinite(timing?.aw_fps)?timing.aw_fps:30;
   const parts=nodes.flatMap(({name,extras},node)=>extras?.aw_part
     ?[{node,name,part:extras.aw_part,source:extras.aw_source}]:[]);
+  const firstByName=new Map();
   const clips=animations.map((clip,index)=>{
+    // Match GLTFLoader's generated names too, e.g. a later explicit "animation_0".
+    const nativeName=clip.name||'animation_'+index;
+    if(!firstByName.has(nativeName))firstByName.set(nativeName,index);
     const end=clip.samplers.reduce((last,s)=>Math.max(last,accessors[s.input].max?.[0]??0),0);
     return {index,name:clip.name||String(index),duration:end};
   });
@@ -24,7 +28,8 @@ function sourceTimeline(document){
   const shots=clips.filter(c=>c.duration>0).map(({index,name,duration},i)=>{
     const frames=clips.length===1 && Number.isSafeInteger(timing?.aw_frames) && timing.aw_frames>0
       ?timing.aw_frames:Math.max(1,Math.ceil(duration*fps-1e-5));
-    const ref=clips.findIndex(c=>c.name===name)===index?name:String(index);
+    // Preserve name-first string references unless a name shadows the index.
+    const ref=name.trim()&&firstByName.get(name)===index?name:firstByName.has(String(index))?index:String(index);
     return {key:i?'take-'+index:'study',duration:frames/fps,fps,
       clips:[{key:'source',instance:'subject',clip:ref,loop:'once'}]};
   });
