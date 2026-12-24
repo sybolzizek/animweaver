@@ -35,4 +35,3 @@ def smoke():
     assert o.vertex_groups['DEF-foot.L'].weight(2)==1.
     print('Rigify fit and partition OK')
 if __name__=='__main__':smoke()
-

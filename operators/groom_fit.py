@@ -330,4 +330,3 @@ def part_growth(scalp,spec,count,seed):
     radius=rng.uniform(.00032,.00062,(count,1))*(1-.96*t**2)
     radius*=np.where(edge,.65,1.)
     return paths*scalp['unit']+scalp['center'],radius*scalp['unit']
-

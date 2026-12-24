@@ -19,4 +19,3 @@ def wet_masonry(m,images,span=1.8,wet=False):
  link(tex('disp'),bump.inputs['Height']);link(bump.outputs[0],p.inputs['Normal'])
  p.inputs['Coat Weight'].default_value=.42 if wet else .14
  p.inputs['Coat Roughness'].default_value=.13
-

@@ -60,4 +60,3 @@ def verify(master,mix,digest):
     with wave.open(str(mix),'rb') as wav:
         if pcm!=wav.readframes(wav.getnframes()):
             raise ValueError('PCM decode mismatch')
-

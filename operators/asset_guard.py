@@ -30,4 +30,3 @@ def require_unchanged(reference,obj):
     diff=compare(reference,snapshot(obj))
     if any(diff.values()):
         raise ValueError(f'Authored geometry changed on {obj.name}: {diff}')
-

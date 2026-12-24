@@ -388,9 +388,9 @@ operators.impulse.transfer simulates four axial effective masses with internally
 
 ### Multistage two-hand tracking without capture
 Use operators.tool_path.carry_path(core, targets, times=seconds, controls=poses, steps=contacts) and bake via mh_core.bake_task. See productions/Rain/Sweep for six body profiles. Z up, forward -Y, SI, radians, 24 Hz. Input events begin at t=0. Each pose has pelvis offsets XYZ, trunk yaw/pitch/roll, reach from spine, handle height relative to hip, handle yaw and elevation. Each nonoverlapping step gives foot index (0 left), start, landing, relative XY displacement and absolute yaw. The clip supplies foot choices. Optional world_path=(timestamps, xyz, xyzw) accepts a rigid path in actor stage coordinates. Inspect path_error for projection onto the two arms' reachable region, plus residual for limb closure. The tool is centered at tool with axis along rotated X. orientation is Blender WXYZ.
- 
+
 pace rescales time, attack eases each segment (0.5 to 2), amplitude scales torso and tool angles, lead advances pelvis yaw relative to torso in seconds, brake damps corrections. Test changes against contact margin. preview_control.sample_path also works independently with arbitrary control dimensions and optional quaternion keys.
- 
+
 predict uses receding-horizon linearized ground wrench tracking with a terminal center of mass capture objective. Acausal filtering and stance.balance_fk follow offline to project support with the actual sole hulls. Requires OSQP and SciPy. Inspect initial_margin vs margin, force and residual. The point masses include limbs and two samples preserving a uniform rod's transverse inertia. No individual muscle torques, no reaction to unexpected collisions and no automatic step search in this adapter. Failed support should be addressed in the path or timing. Avoid assuming feasibility from a good grip alone.
 
 ### Choreography search

@@ -17,4 +17,3 @@ for f in (35,58,72,95):
     delta=np.linalg.norm(post-pre,axis=2)
     print('Support',f,'strands',np.sum(delta.max(1)>1e-5),'max',delta.max(),'root',delta[:,0].max())
     assert np.isfinite(post).all() and delta[:,0].max()<1e-5
-

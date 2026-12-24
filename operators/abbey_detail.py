@@ -58,4 +58,3 @@ def dress(b,col,mesh,block,turn,pipe):
             vs.append((x+r*(u*cos(a)-v*sin(a)),y+r*(u*sin(a)+v*cos(a)),.001+r*h))
         fs.extend([(j+k,j+(k+1)%4,j+4) for k in range(4)])
     mesh('Wet leaf litter',vs,fs,b.data.materials['Virginia creeper.003'])
-

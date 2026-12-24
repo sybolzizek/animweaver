@@ -46,4 +46,3 @@ out.sleeve={cap:edge(paths.sleevecap),wrist:edge(paths.cuffBase).reverse(),
   band:measurements.shoulderToWrist*(options.cuffLength??0.10)}
 if(svg) out.svg=design.render()
 process.stdout.write(JSON.stringify(out))
-

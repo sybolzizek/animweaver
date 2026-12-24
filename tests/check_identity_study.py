@@ -21,4 +21,3 @@ def check(folder):
     print('Original archive, protected regions and projection verified')
 
 if __name__=='__main__':check(Path(sys.argv[1]))
-

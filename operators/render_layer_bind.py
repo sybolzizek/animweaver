@@ -154,5 +154,3 @@ class Carrier:
             mod.iterations=4;mod.factor=.38;mod.smooth_type='LENGTH_WEIGHTED'
         obj['transfer_distance_max']=float(dist.max())
         return dist
-
-

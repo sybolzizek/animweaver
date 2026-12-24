@@ -111,4 +111,3 @@ def prepare(base,recipe,out):
         cv2.imwrite(str(out/(tag+'-height.png')),np.uint8(255*info[:,:,4].clip(0,1)))
         cv2.imwrite(str(out/(tag+'-rough.png')),np.uint8(255*info[:,:,3].clip(0,1)))
         np.savez_compressed(out/(tag+'.npz'),region=region,neck=neck,metal=metal,height=info[:,:,4],**field)
-

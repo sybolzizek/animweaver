@@ -42,5 +42,3 @@ if __name__=='__main__':
     else:
         from operators.groom_install import install
         install(b.context.scene,d)
-
-

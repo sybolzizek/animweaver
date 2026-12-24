@@ -91,4 +91,3 @@ def register_charts(base,recipe,out):
     rough=np.clip(.48-lum*.32,.17,.52)
     maps={'RGB':rgb[:,:,::-1],'Relief':np.clip(.5+detail*1.42,0,1),'Rough':rough,'Support':m}
     for key,val in maps.items():cv2.imwrite(str(out/(key+'.png')),np.uint8(np.clip(val,0,1)*255))
-

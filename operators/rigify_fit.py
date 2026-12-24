@@ -169,4 +169,3 @@ def rebind_footwear(obj,rig,indices,side,*,collar,band=(-.045,.062),toe_width=.0
         group=obj.vertex_groups.get(key) or obj.vertex_groups.new(name=key)
         for level in np.unique(row):
             if level:group.add(ids[row==level].tolist(),float(level)/128,'REPLACE')
-

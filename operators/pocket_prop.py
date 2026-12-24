@@ -184,4 +184,3 @@ def gradient_flame(ob,stops,*,power):
     tree.links.new(angle.outputs['Facing'],intensity.inputs[0])
     tree.links.new(hues.outputs[0],em.inputs[0])
     tree.links.new(intensity.outputs[0],em.inputs[1])
-

@@ -118,4 +118,3 @@ def seat(scene,rig,bone,prop,shaft,end,carrier, *, lock,release=None):
             prev=q
         for field in ('location','rotation_quaternion' if prop.rotation_mode=='QUATERNION' else 'rotation_euler'):
             prop.keyframe_insert(field,frame=f)
-

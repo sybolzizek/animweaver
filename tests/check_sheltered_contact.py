@@ -72,5 +72,3 @@ exercise('L')
 exercise('R')
 cut()
 print('Both grips, moving contact, limb continuity and shared camera orbit passed.')
-
-

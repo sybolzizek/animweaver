@@ -29,7 +29,7 @@ fit_rest 在第一帧前以纸样边和对角线松弛，再绑定运动导引�
 在仓库中运行 `node media-tools/reference-materials/reference-materials.mjs wear inputs.json new-wear`。安装 CLI 后用 `animweaver wear inputs.json new-wear`。命令保留输入，输出 Wear.blend、支撑面采样、材质图、前后区域、动作权重和可选镜片观测。默认保留原场景中的对象，叠穿旧衣的场景应在新工程关闭旧层。不会改动源身体，也不会自动替换镜头。
 
 输入 JSON 使用相对于文件自身的路径。完整范例在 productions/Rain/Johnny/Studies/Mantle/inputs.json。仅复用前后片时可省略 detail、optics、archive、observations。
- 
+
 - body 填 Blender 文件，surface 填静止姿态的肩颈网格名。要求与 core 下 MakeHuman base.obj 的身体索引一致，保留局部原点，Z 向上，正面朝 -Y。rig 填同一局部空间里的原生人像骨架名。按 Torso、Neck 骨骼测量相对单位、读取动作。已有角色应按此约定另存适配层。
 - 当前自动识别范围是 tone 为 dark 的深色无袖外层。front 和 back 各填 image 和 crop。crop 是原图中紧贴衣服的左、上、右、下像素边界，含完整肩带。不要在样片里绘制网格坐标。detail 可填同款衣服的大图裁区，利用 OpenCV DIS 双向检查局部细节。只有明确看见封闭亮色长形挂件的一面才设 hardware 为 true。印字也可能被误判。
 - 核对 *-mask.png 和 agreement.png。前后片通过同一肩缝，侧面开口未做整圈缝合，五金与布面共用驱动，无吊牌摆动。肩部绑定从原颈部动作估计，肌肉截面响应只是一种体积近似。没有布料自碰撞或独立肌群求解。不要把贴图中可见缝线当成真实接缝。

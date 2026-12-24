@@ -153,4 +153,3 @@ def beard_map(p,f,views,detected,labels):
         direction+=comb*(visible*coherence*size)[:,None]
     return (dens/np.maximum(.18,weights),direction/np.maximum(.18,weights[:,None]),
             np.divide(relative,weights,out=np.ones_like(relative),where=weights>.18))
-

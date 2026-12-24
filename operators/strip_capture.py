@@ -18,4 +18,3 @@ def strip(im,*,metal=False):
     else:
         result=.502+(src-broad)*.92+(broad-np.median(broad,axis=(0,1)))*.35
     return np.clip(result*255,0,255).astype('uint8')
-

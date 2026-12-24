@@ -54,4 +54,3 @@ def test_ordered_beats():
     assert np.all(np.diff(v)>0)
     assert np.allclose(clock([1,3,4,10],source),[1,1.5,4,10])
     with pytest.raises(ValueError):clock(t,source[::-1])
-

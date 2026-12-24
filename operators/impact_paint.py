@@ -176,5 +176,3 @@ def orbit_brush(frame, matte, centre, phase, power, seed=21):
     field = (path.astype("f") + 0.9 * _soft(path, 0.015)) * power
     behind = 1 - cv.resize(matte, (w, h)) * 0.96
     frame += field[..., None] * behind[..., None] * np.float32([1.16, 0.49, 0.105])
-
-

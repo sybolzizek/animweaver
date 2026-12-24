@@ -188,5 +188,3 @@ def apply(scene, frames, groups, *, fps=24):
     graphs={}
     for row in rows: transfer(bank,*row,graphs=graphs)
     return stats
-
-

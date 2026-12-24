@@ -54,4 +54,3 @@ def clear_insert(scene, camera, socket, sources, occluders, frames, *,
         if (camera.matrix_world.translation-views[selected].translation).length>.0001:
             raise ValueError(('Driven camera',f))
     return selected
-

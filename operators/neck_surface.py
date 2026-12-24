@@ -94,4 +94,3 @@ def weld(head,body,span,z):
     joined=bpy.data.objects.new('Neutral | continuous surface',data)
     bpy.context.scene.collection.objects.link(joined)
     return joined
-

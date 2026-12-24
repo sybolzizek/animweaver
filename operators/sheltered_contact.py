@@ -136,4 +136,3 @@ def sustain_light(scene, objects, light, *, sample, first, fade, out, flicker):
             o.keyframe_insert('scale',frame=f)
         light.energy = power*weight*mod
         light.keyframe_insert('energy',frame=f)
-

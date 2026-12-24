@@ -136,4 +136,3 @@ def garment(folder,data,parent):
     sub=ob.modifiers.new('Edge refinement','SUBSURF');sub.levels=1;sub.render_levels=1
     depth=ob.modifiers.new('Textile depth','SOLIDIFY');depth.thickness=.034;depth.offset=0
     return ob
-

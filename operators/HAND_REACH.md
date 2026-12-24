@@ -40,4 +40,3 @@ radii 是指节中心的椭圆半径，需计入手套厚度。alpha 是本手�
 用 `registered_plates.registered_rgb` 在已注册、接缝分离的 UV 上读取线性 RGB，再按材质证据给出每点的带符号分数。正值区域进入 `laminate`。厚度和倒角用米，最小面积用平方米。它复用 `surface_patches.cut`，在切口插值顶点组和相对形态键，让分件跟随支撑体的骨架和各个形态键数值。仅在独立副本上调用可选的 `fair_base`，它会同步处理基形和全部形态键。对于已经接线的着色输入，使用 `look_response.remap_value` 对连线施加增益与偏移。
 
 接颈处可先用 `skin_guard.transition_guard` 调整相邻骨骼间权重过渡。可选的 `seam_corrective` 仅针对当前姿势新增一个形态键。换姿势时先关掉，再复核接缝。单姿势法线检查不覆盖全时段自相交。
-

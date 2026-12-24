@@ -85,4 +85,3 @@ def build(body,data,folder,parent):
     shell.parent=parent
     shell.modifiers.new('Inner plate','SOLIDIFY').thickness=.021*unit
     return shell
-

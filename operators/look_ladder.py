@@ -25,4 +25,3 @@ def isolate_surface_layers(objects, classify, active, neutral):
         for slot, link, original in reversed(restore):
             slot.material = original
             slot.link = link
-

@@ -196,4 +196,3 @@ def seam_corrective(obj, *, seam="Socket blend", gap=.025, max_motion=.0018):
     except BaseException:
         obj.shape_key_remove(key)
         raise
-

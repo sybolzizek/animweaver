@@ -44,4 +44,3 @@ def recover(base,desc):
     ij=np.rint(poly*.72+center*.28).astype(int)
     swatches=rgb[ij[:,1],ij[:,0]]
     return dict(contour=coords,colors=swatches,mirror_error=best.fun,roll=a)
-

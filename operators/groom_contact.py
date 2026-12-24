@@ -113,4 +113,3 @@ def support(hair, collider, *, reach=.65, gap=.018, axis=(0,0,-1)):
     link(put.outputs['Geometry'],out.inputs[0])
     hair.modifiers.new('Surface support','NODES').node_group=g
     return g
-

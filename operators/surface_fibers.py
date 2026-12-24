@@ -35,4 +35,3 @@ def grow(surface, evaluate, count, *, seed=0, samples=9, radius=.001, field=None
         u*tangent[:,None]+(.55*u-.24*u*u)*n[:,None]+wave*side[:,None])
     r=radius*rng.uniform(.64,1.25,(count,1))*(1-.94*u[0,:,0]**1.55)
     return paths,r
-

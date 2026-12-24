@@ -264,4 +264,3 @@ def coating(mat, *, reflectance=.26, roughness=.045, tint=(.88,.92,1.), transmis
     top.location=p.location.x+270,p.location.y+190
     mix.location=p.location.x+540,p.location.y+90
     out.location=mix.location.x+245,mix.location.y
-

@@ -182,4 +182,3 @@ def morphology(mesh,folder,targets,variants,*,anchor="Section fit",regions=("DEF
         key.value=variants[name][1]
     mesh.data.update()
     return list(shapes)
-

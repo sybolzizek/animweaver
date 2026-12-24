@@ -46,4 +46,3 @@ def wisps(obj,center,collection,count=1500,seed=18):
     drift=t*np.sin(t*rng.uniform(5,12,(count,1)))*rng.normal(0,.033,(count,1))
     q=base+n*bulge[...,None]+curl*drift[...,None]
     return add_strands('Peripheral hairs',q,r[ii]*.76,obj.data.materials[0],collection)
-

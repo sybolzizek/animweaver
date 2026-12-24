@@ -121,4 +121,3 @@ def revolved_profile(crop):
     start=np.where((tone[:,0]>tone[:,1]*1.8)&(tone[:,0]>110))[0]
     split=top+start[0] if len(start) else h//3
     return np.array([len(core)*.5/(h-top),(split-top)/(h-top)]),np.median(tone[split-top:],axis=0)/255
-

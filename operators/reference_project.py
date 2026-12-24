@@ -249,4 +249,3 @@ if __name__ == "__main__":
     parser.add_argument("output", type=Path)
     args = parser.parse_args()
     print(json.dumps(reconstruct(args.recipe, args.output), ensure_ascii=False))
-

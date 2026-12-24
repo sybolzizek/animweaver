@@ -55,4 +55,3 @@ if __name__=='__main__':
         bpy.ops.wm.save_as_mainfile(filepath=str(d/'Wear.blend'),compress=True)
     else:
         capture(scene,mesh,scene.objects[rec['rig']],d)
-

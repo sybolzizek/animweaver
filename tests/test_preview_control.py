@@ -1,3 +1,4 @@
+import os
 import unittest
 import numpy as np
 from operators.preview_control import sample_path, predict
@@ -49,7 +50,7 @@ class RigIntegration(unittest.TestCase):
         from contextlib import redirect_stdout
         import io
 
-        root = Path(__file__).resolve().parents[3] / "experiments/kinetic-assets"
+        root = Path(os.environ["ANIMWEAVER_TEST_KINETIC_ASSETS"]) if "ANIMWEAVER_TEST_KINETIC_ASSETS" in os.environ else Path(__file__).resolve().parents[3] / "experiments/kinetic-assets"
         if not root.is_dir():
             self.skipTest("optional MakeHuman core not installed")
 

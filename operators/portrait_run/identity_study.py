@@ -133,4 +133,3 @@ def study(d,source,torso,part,check_only):
 if __name__=='__main__':
     d,source,torso,part,*options=sys.argv[sys.argv.index('--')+1:]
     study(Path(d),Path(source),torso,part,'--check' in options)
-

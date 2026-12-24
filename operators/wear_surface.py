@@ -130,4 +130,3 @@ def build(folder,recipe,source):
         result[tag+'UV']=uv
     if not seam.any():raise ValueError('Shoulder bands do not overlap')
     np.savez_compressed(source/'wear.npz',**result)
-
