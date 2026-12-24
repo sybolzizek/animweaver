@@ -1,0 +1,62 @@
+# Character studies · shot notes
+
+[Final renders](../README.md#character-studies)  /  [Clay renders](README.md)
+
+Each take has two full-frame editions. The MP4s have matching frame counts, camera cuts and playback rates. The animated WebP previews sample the same edits at 12 fps for Jamie and 10 fps for the portraits. The previews are silent.
+
+| Shot | Frames | Time | What to watch |
+| --- | ---: | ---: | --- |
+| Jamie | 474 at 30 fps | 15.80 s | The sweep, close-range hits, Critical Art and recovery follow the full edit. Check the planted foot before the turn and the hold on the last impact. |
+| Mo Yuan | 156 at 24 fps | 6.50 s | The camera moves from one three-quarter view through the front to the opposite side. Follow the brow, nose and cheek of the Donnie Yen portrait. |
+| Tifa Lockhart | 150 at 24 fps | 6.25 s | The eyelids close, the mouth relaxes and the eyes refocus. A second angle follows the head through the dodge and turn. |
+| Johnny Silverhand | 156 at 24 fps | 6.50 s | Removing the tinted lenses reveals the reconstructed eyes. The final lighting picks out the rims, the lighter and the hand shielding the flame. |
+| Leon S. Kennedy | 156 at 24 fps | 6.50 s | A moving highlight describes the shearling collar and leather shoulder. Two inserts hold on the grain, seams and cuff. |
+
+Jamie’s final MP4 includes an effects mix made with two Sound stems. The closing **剧终** lettering uses an alpha mask extracted from frame 1331 of the supplied recording. The other nine MP4s are silent. The gallery contains no gameplay comparison track or game audio.
+
+## Rendering a clay pass
+
+Use the [clay review helper](../operators/clay_review.py) from a fresh Blender session. Open the original file again for the final pass. The helper changes materials, lights and visibility in memory. Saving that session would overwrite the production look.
+
+- For a portrait, call `sculpt(objects, retain=("Eyes", "Corneal"))` with the material name prefixes you want to preserve. The eyes and fine hair help reveal the pose.
+- For a close-up, call `isolation(scene, subjects, keep=("Corneal",))` once. It hides the set. The first call to `square_camera` positions three neutral lights that stay fixed in world space across the shot.
+- For action, call `coat(scene, stage=stage_collection, powers=lamp_powers)` in a separate session. Supply a mapping from the names of the lights to keep to their power values. The set gets a darker material so you can see foot contact.
+
+To render a square insert from a widescreen perspective camera, use a separate camera object and camera data. Evaluate the source at each frame before taking the crop. The window uses the center and side length in pixels, measured from the upper left of the original frame.
+
+```python
+import bpy
+from operators.clay_review import square_camera
+
+scene = bpy.context.scene
+source = scene.camera
+film = (scene.render.resolution_x, scene.render.resolution_y)
+insert = bpy.data.objects.new("Insert", bpy.data.cameras.new("Insert lens"))
+scene.collection.objects.link(insert)
+scene.render.resolution_x = scene.render.resolution_y = 800
+scene.frame_set(scene.frame_start)
+square_camera(scene, source, insert, (film[0] / 2, film[1] / 2, film[1]), film=film)
+bpy.ops.render.render()
+```
+
+This example assumes square pixels, a horizontal sensor fit and a single source camera. The [Blender check](../tests/check_clay_review.py) compares off-center projections against the original film and checks that linked meshes can receive independent materials.
+
+## Leather close-ups
+
+The [set-in sleeve fit](../operators/set_in_fit.py) uses the sewing form, shoulder and elbow joints, and four connected panel grids. It measures the torso separately from the arms and distinguishes the open jacket’s outer circumference from the length of the fabric. The front opening and the space below the armhole are separate measurements.
+
+In the bent-arm shot, shoulder seam spacing increased from 427 to 446 mm on the symmetric sewing form. The jacket depth at chest height decreased from 327 to 286 mm. Both versions use the same animated skeleton. A shared displacement field carries the seams, pockets, studs and zipper. Static clearance checks limit the change near the arm. The ten sampled poses in this shot were also checked for intersections between the outer shell and the knit layer.
+
+Leon’s jacket uses [garment_grain](../operators/garment_grain.py). The leather shader samples dye and grain from the garment’s three-dimensional rest coordinates. It measures wear along the actual seam meshes. The collar and fasteners keep their own materials.
+
+For the bent sleeve, `evaluate_folds` samples the posed mesh, relaxes overstretched edges and sharpens folds under compression. The paired-shell option requires matching outer and inner vertex order. Both layers receive the same offset and seam vertices stay pinned. `pose_copy` puts the sampled poses on a separate render mesh. The [Blender test](../tests/check_garment_grain.py) checks the grain coordinates, pose playback and shell spacing.
+
+## Credits
+
+These are unofficial studies of characters from *Phantom Blade Zero*, *Final Fantasy VII*, *Cyberpunk 2077*, *Resident Evil 4* and *Street Fighter 6*. The respective owners retain their rights to the characters and designs. The code license covers the software. The source recordings and character files are not distributed here.
+
+The project credits **DeepSeek Flash** for driving Johnny's face reconstruction with AnimWeaver. The reference set used the Hot Toys VGM47 figure and views inferred with Gemini via WaveAPI. Details behind the glasses are estimates. The model credit applies to the face reconstruction only.
+
+The portrait workflow uses [FLAME 2023 Open](https://flame.is.tue.mpg.de/) from the Max Planck Institute for Intelligent Systems, licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The trimmed model retains the template, triangles and first 50 identity components, converts coordinates to millimeters with Z up and quantizes the components to 16 bits. T. Li, T. Bolkart, M. J. Black, H. Li and J. Romero, *Learning a model of facial shape and expression from 4D scans*, ACM Transactions on Graphics, 2017.
+
+Body studies use MakeHuman Community's CC0 mesh, targets and rig. Johnny's right arm uses 15 muscle regions registered from [Z-Anatomy](https://github.com/Z-Anatomy/Models-of-human-anatomy). The original BodyParts3D model is by Kousaku OKUBO and team. Gauthier KERVYN contributed design, 3D and anatomy. Marcin ZIELINSKI and Z-Anatomy contributors developed the Blender add-on. Selected skeletal and muscle meshes were extracted, triangulated, registered, skinned and shaded, with additional corrections during contraction. The adapted anatomy and its study renders are shared under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). This attribution excludes the pre-existing characters and settings.
