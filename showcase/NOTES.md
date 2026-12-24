@@ -45,7 +45,9 @@ This example assumes square pixels, a horizontal sensor fit and a single source 
 
 The [set-in sleeve fit](../operators/set_in_fit.py) uses the sewing form, shoulder and elbow joints, and four connected panel grids. It measures the torso separately from the arms and distinguishes the open jacket’s outer circumference from the length of the fabric. The front opening and the space below the armhole are separate measurements.
 
-In the bent-arm shot, shoulder seam spacing increased from 427 to 446 mm on the symmetric sewing form. The jacket depth at chest height decreased from 327 to 286 mm. Both versions use the same animated skeleton. A shared displacement field carries the seams, pockets, studs and zipper. Static clearance checks limit the change near the arm. The ten sampled poses in this shot were also checked for intersections between the outer shell and the knit layer.
+In the bent-arm shot, the fitted jacket measures 286 mm deep at chest height. The shoulder adjustment adds 10 mm on each side, bringing the distance between the two sleeve seams from 445.5 to 465.5 mm. The sleeve caps follow the shoulders while the chest, waist and cuffs retain their fit. The skeleton and animation stay the same.
+
+Use `widen_shoulders` on the fitted displacement field before binding the jacket and its trim. Pass the total increase in metres as `extra_width`. Check clearance on the sewing form after adjusting the shoulders. The ten sampled poses in this shot were also checked for intersections between the outer shell and the knit layer.
 
 Leon’s jacket uses [garment_grain](../operators/garment_grain.py). The leather shader samples dye and grain from the garment’s three-dimensional rest coordinates. It measures wear along the actual seam meshes. The collar and fasteners keep their own materials.
 
