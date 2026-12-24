@@ -98,7 +98,9 @@ def setup(args):
     for key in ("ANIMWEAVER_PYTHON", "REFERENCE_PYTHON", "ANIMWEAVER_BLENDER"):
         if value := os.environ.get(key):
             # Keep virtual environment launchers intact, including symlinks.
-            runtime[key] = str(Path(value).absolute()) if os.path.dirname(value) else value
+            runtime[key] = (
+                str(Path(value).absolute()) if os.path.dirname(value) else value
+            )
     runtime_dir = Path(os.environ.get("REFERENCE_RUNTIME_DIR", ROOT)).resolve()
     playwright = os.environ.get("REFERENCE_SETUP_PLAYWRIGHT")
     if not args.materials_only:

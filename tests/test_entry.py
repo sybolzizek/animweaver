@@ -1,5 +1,8 @@
 """Check the actual MCP server and CLI against the same tool index."""
 
+from contextlib import chdir, redirect_stdout
+from importlib.util import module_from_spec, spec_from_file_location
+from io import StringIO
 import json
 import os
 from pathlib import Path
@@ -9,6 +12,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 
 from mcp import ClientSession, StdioServerParameters
 from mcp.client.stdio import stdio_client
@@ -18,6 +22,40 @@ ROOT = Path(os.environ.get("ANIMWEAVER_TEST_ROOT", Path(__file__).resolve().pare
 
 
 class RuntimeTest(unittest.TestCase):
+    def test_setup_keeps_explicit_paths_after_client_changes_directory(self):
+        spec = spec_from_file_location("install_mcp", ROOT / "install_mcp.py")
+        installer = module_from_spec(spec)
+        spec.loader.exec_module(installer)
+        with tempfile.TemporaryDirectory() as folder, chdir(folder):
+            python = Path(".venv") / (
+                "Scripts/python.exe" if os.name == "nt" else "bin/python"
+            )
+            python.parent.mkdir(parents=True)
+            python.touch()
+            env = {
+                "REFERENCE_RUNTIME_DIR": folder,
+                "ANIMWEAVER_CONFIG": "runtime.json",
+                "ANIMWEAVER_PYTHON": str(python),
+                "AW_MOGE": "models/depth.onnx",
+            }
+            stdout = StringIO()
+            with (
+                patch.dict(os.environ, env, clear=True),
+                patch.object(
+                    sys,
+                    "argv",
+                    ["install_mcp.py", "--workspace", ".", "--materials-only"],
+                ),
+                patch.object(subprocess, "run") as install,
+                redirect_stdout(stdout),
+            ):
+                installer.main()
+            install.assert_called_once()
+            entry = json.loads(stdout.getvalue())["mcpServers"]["reference-materials"]
+            self.assertEqual(entry["command"], str(python.absolute()))
+            for key in ("ANIMWEAVER_CONFIG", "ANIMWEAVER_PYTHON", "AW_MOGE"):
+                self.assertEqual(entry["env"][key], str(Path(env[key]).absolute()))
+
     def test_portrait_probe_under_shallow_install_without_dependencies(self):
         # Exercise the installed path layout without writing at filesystem root.
         probe = """
