@@ -43,6 +43,10 @@ This example assumes square pixels, a horizontal sensor fit and a single source 
 
 ## Leather close-ups
 
+The [set-in sleeve fit](../operators/set_in_fit.py) uses the sewing form, shoulder and elbow joints, and four connected panel grids. It measures the torso separately from the arms and distinguishes the open jacket’s outer circumference from the length of the fabric. The front opening and the space below the armhole are separate measurements.
+
+In the bent-arm shot, shoulder seam spacing increased from 427 to 446 mm on the symmetric sewing form. The jacket depth at chest height decreased from 327 to 286 mm. Both versions use the same animated skeleton. A shared displacement field carries the seams, pockets, studs and zipper. Static clearance checks limit the change near the arm. The ten sampled poses in this shot were also checked for intersections between the outer shell and the knit layer.
+
 Leon’s jacket uses [garment_grain](../operators/garment_grain.py). The leather shader samples dye and grain from the garment’s three-dimensional rest coordinates. It measures wear along the actual seam meshes. The collar and fasteners keep their own materials.
 
 For the bent sleeve, `evaluate_folds` samples the posed mesh, relaxes overstretched edges and sharpens folds under compression. The paired-shell option requires matching outer and inner vertex order. Both layers receive the same offset and seam vertices stay pinned. `pose_copy` puts the sampled poses on a separate render mesh. The [Blender test](../tests/check_garment_grain.py) checks the grain coordinates, pose playback and shell spacing.
