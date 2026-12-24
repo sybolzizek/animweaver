@@ -1,6 +1,6 @@
 {
   "name": "reference-materials-mcp",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "license": "MIT",
   "description": "Animation creation toolkit for agents, from artwork and character authoring to motion, compositing and delivery",
   "repository": {
@@ -92,7 +92,10 @@
     "check": "npm run build",
     "test": "npm run build && node --test tests/*.test.mjs",
     "test:entry": "npm run build && node --test tests/entry.test.mjs",
-    "test:motion": "npm run build && node --test tests/motion.test.mjs tests/trajectory.test.mjs tests/camera.test.mjs tests/asset-repack.test.mjs"
+    "test:motion": "npm run build && node --test tests/motion.test.mjs tests/trajectory.test.mjs tests/camera.test.mjs tests/asset-repack.test.mjs",
+    "test:package": "node tests/check-package.mjs",
+    "test:python": "python -m pytest -q tests",
+    "test:release": "npm test && npm run test:python && npm run test:package"
   },
   "dependencies": {
     "@gltf-transform/core": "^4.5.1",
