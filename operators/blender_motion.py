@@ -47,7 +47,7 @@ def _delivery_scope():
             if kind == 'object':
                 bpy.data.objects.remove(item, do_unlink=True)
             elif item.users == 0:
-                bpy.data.meshes.remove(item)
+                {"mesh": bpy.data.meshes, "material": bpy.data.materials, "image": bpy.data.images}[kind].remove(item)
         raise
 
 
@@ -93,6 +93,17 @@ def bake_point_caches(scene, caches):
     return result
 
 
+def _mesh_samples(mesh):
+    """Read positions and topology in bulk for both the digest and the bake."""
+    coordinates = array("f", [0]) * (len(mesh.vertices) * 3)
+    counts = array("i", [0]) * len(mesh.polygons)
+    indices = array("i", [0]) * len(mesh.loops)
+    mesh.vertices.foreach_get("co", coordinates)
+    mesh.polygons.foreach_get("loop_total", counts)
+    mesh.loops.foreach_get("vertex_index", indices)
+    return coordinates, (len(mesh.vertices), counts, indices)
+
+
 def evaluated_mesh_digest(scene, obj, frame):
     """Fingerprint actual local evaluated positions/index order; report world matrix."""
     with _restore_frame(scene):
@@ -100,14 +111,37 @@ def evaluated_mesh_digest(scene, obj, frame):
         evaluated = obj.evaluated_get(bpy.context.evaluated_depsgraph_get())
         mesh = evaluated.to_mesh()
         try:
-            coordinates = array('f', [0.0]) * (len(mesh.vertices) * 3)
-            mesh.vertices.foreach_get('co', coordinates)
-            indices = array('I', [loop.vertex_index for loop in mesh.loops])
+            coordinates, (_, _, indices) = _mesh_samples(mesh)
             digest = hashlib.sha256(coordinates.tobytes() + indices.tobytes()).hexdigest()
             return dict(frame=frame, vertices=len(mesh.vertices), polygons=len(mesh.polygons),
                         sha256=digest, world=[list(row) for row in evaluated.matrix_world])
         finally:
             evaluated.to_mesh_clear()
+
+
+def _object_keys(target, source, frames, matrices, scene):
+    """Use one TRS path for rigid accessories, deforming parts and cloth."""
+    target.rotation_mode = 'QUATERNION'
+    previous = None
+    for frame, matrix in zip(frames, matrices, strict=True):
+        location, rotation, scale = matrix.decompose()
+        rebuilt = type(matrix).LocRotScale(location, rotation, scale)
+        if max(abs(matrix[i][j] - rebuilt[i][j]) for i in range(4) for j in range(4)) > 1e-5:
+            raise ValueError("Object transform has shear that native TRS tracks cannot preserve")
+        if previous is not None and previous.dot(rotation) < 0:
+            rotation.negate()
+        previous = rotation
+        target.location, target.rotation_quaternion, target.scale = location, rotation, scale
+        for channel in ('location', 'rotation_quaternion', 'scale'):
+            target.keyframe_insert(data_path=channel, frame=frame)
+    _linear(target.animation_data.action)
+    target['motion_source'] = source.name
+    target['aw_fps'] = scene.render.fps / scene.render.fps_base
+    target['aw_frames'] = frames[-1] - frames[0] + 1
+    # Mesh copies omit OBJECT-linked material overrides.
+    for i, slot in enumerate(source.material_slots):
+        if slot.link == 'OBJECT' and i < len(target.data.materials):
+            target.data.materials[i] = slot.material
 
 
 def bake_transform_motion(scene, objects, frames, collection):
@@ -129,21 +163,35 @@ def bake_transform_motion(scene, objects, frames, collection):
             target = bpy.data.objects.new(source.name + '_motion', mesh)
             created.append(('object', target))
             collection.objects.link(target)
-            target.rotation_mode = 'QUATERNION'
+            matrices = []
             for frame in frames:
                 scene.frame_set(frame)
-                matrix = source.evaluated_get(bpy.context.evaluated_depsgraph_get()).matrix_world.copy()
-                location, rotation, scale = matrix.decompose()
-                rebuilt = type(matrix).LocRotScale(location, rotation, scale)
-                if max(abs(matrix[i][j] - rebuilt[i][j]) for i in range(4) for j in range(4)) > 1e-5:
-                    raise ValueError("Object transform has shear that native TRS tracks cannot preserve")
-                target.location, target.rotation_quaternion, target.scale = location, rotation, scale
-                for channel in ('location', 'rotation_quaternion', 'scale'):
-                    target.keyframe_insert(data_path=channel, frame=frame)
-            _linear(target.animation_data.action)
-            target['motion_source'] = source.name
+                matrices.append(source.evaluated_get(bpy.context.evaluated_depsgraph_get()).matrix_world.copy())
+            _object_keys(target, source, frames, matrices, scene)
             results.append(target)
     return results
+
+
+def _vertex_keys(obj, frames, coordinates, *, label, first_is_basis=False, hold_last=False):
+    """Write sampled local vertices, preserving any existing tailoring rest key."""
+    frames = tuple(frames)
+    if not frames or len(frames) != len(coordinates):
+        raise ValueError("Expected one mesh sample per frame")
+    if not obj.data.shape_keys:
+        obj.shape_key_add(name='Basis')
+    for i in range(int(first_is_basis), len(frames)):
+        frame = frames[i]
+        key = obj.shape_key_add(name=label.format(frame), from_mix=False)
+        key.data.foreach_set('co', coordinates[i])
+        previous = frames[i - 1] if i else frame - 1
+        following = frames[i + 1] if i + 1 < len(frames) else frame + 1
+        for at in (previous, frame, following):
+            if hold_last and i == len(frames) - 1 and at == following:
+                continue
+            key.value = float(at == frame)
+            key.keyframe_insert(data_path='value', frame=at)
+        key.value = 0
+    _linear(obj.data.shape_keys.animation_data.action)
 
 
 def bake_deformation_motion(scene, source, frames, collection, *, progress=None):
@@ -162,16 +210,13 @@ def bake_deformation_motion(scene, source, frames, collection, *, progress=None)
             evaluated = source.evaluated_get(depsgraph)
             mesh = evaluated.to_mesh(preserve_all_data_layers=True, depsgraph=depsgraph)
             try:
-                signature = (len(mesh.vertices), tuple(len(p.vertices) for p in mesh.polygons),
-                             tuple(loop.vertex_index for loop in mesh.loops))
+                positions, signature = _mesh_samples(mesh)
                 if topology is None:
                     topology = signature
                     base_mesh = mesh.copy()
                     created.append(('mesh', base_mesh))
                 elif signature != topology:
                     raise ValueError(f"Evaluated topology changed at frame {frame}")
-                positions = array('f', [0.0]) * (len(mesh.vertices) * 3)
-                mesh.vertices.foreach_get('co', positions)
                 if not all(math.isfinite(v) for v in positions):
                     raise ValueError(f"Evaluated mesh has non-finite coordinates at frame {frame}")
                 coordinates.append(positions)
@@ -183,26 +228,16 @@ def bake_deformation_motion(scene, source, frames, collection, *, progress=None)
         target = bpy.data.objects.new(source.name + '_deformation', base_mesh)
         created.append(('object', target))
         collection.objects.link(target)
-        target.shape_key_add(name='Basis')
-        for i, frame in enumerate(frames[1:], 1):
-            key = target.shape_key_add(name=f'Cache_{frame:05d}')
-            key.data.foreach_set('co', coordinates[i])
-            for at, value in [(frames[i - 1], 0.0), (frame, 1.0)] + ([(frames[i + 1], 0.0)] if i + 1 < len(frames) else []):
-                key.value = value
-                key.keyframe_insert(data_path='value', frame=at)
-            key.value = 0
-        _linear(target.data.shape_keys.animation_data.action)
-        target.rotation_mode = 'QUATERNION'
-        for frame, matrix in zip(frames, matrices):
-            location, rotation, scale = matrix.decompose()
-            rebuilt = type(matrix).LocRotScale(location, rotation, scale)
-            if max(abs(matrix[i][j] - rebuilt[i][j]) for i in range(4) for j in range(4)) > 1e-5:
-                raise ValueError('Animated object shear cannot be preserved by native TRS tracks')
-            target.matrix_world = matrix
-            for channel in ('location', 'rotation_quaternion', 'scale'):
-                target.keyframe_insert(data_path=channel, frame=frame)
-        _linear(target.animation_data.action)
-        target['motion_source'] = source.name
+        # Evaluated mesh copies can retain the source Key datablock's animation.
+        # Bake only the sampled positions, otherwise every active morph applies twice.
+        if base_mesh.shape_keys:
+            if base_mesh.shape_keys == getattr(source.data, 'shape_keys', None):
+                raise ValueError("Delivery mesh must own its shape keys")
+            target.shape_key_clear()
+            base_mesh.vertices.foreach_set('co', coordinates[0])
+            base_mesh.update()
+        _vertex_keys(target, frames, coordinates, label='Cache_{:05d}', first_is_basis=True, hold_last=True)
+        _object_keys(target, source, frames, matrices, scene)
         target['cache_sample_count'] = len(frames)
         scene.frame_set(frames[0])
         return target
@@ -299,6 +334,222 @@ def bake_armature_motion(scene, source, frames, collection, *, tolerance=1e-5):
             raise
 
 
+@contextmanager
+def _mesh_source(scene, obj, sides):
+    """Native hair has no glTF primitive. Sweep the evaluated curves in local space."""
+    if obj.type != "CURVES":
+        yield obj
+        return
+    mesh = bpy.data.meshes.new("Groom delivery")
+    proxy = bpy.data.objects.new(obj.name + " strands", mesh)
+    tree = bpy.data.node_groups.new("Strand profile", "GeometryNodeTree")
+    try:
+        scene.collection.objects.link(proxy)
+        proxy.parent = obj
+        tree.interface.new_socket(
+            name="Geometry", in_out="OUTPUT", socket_type="NodeSocketGeometry"
+        )
+        source = tree.nodes.new("GeometryNodeObjectInfo")
+        source.transform_space = "ORIGINAL"
+        source.inputs["Object"].default_value = obj
+        resolution = tree.nodes.new("GeometryNodeSetSplineResolution")
+        resolution.inputs["Resolution"].default_value = 1
+        profile = tree.nodes.new("GeometryNodeCurvePrimitiveCircle")
+        profile.inputs["Resolution"].default_value = sides
+        profile.inputs["Radius"].default_value = 1
+        sweep = tree.nodes.new("GeometryNodeCurveToMesh")
+        out = tree.nodes.new("NodeGroupOutput")
+        tree.links.new(source.outputs["Geometry"], resolution.inputs["Curve"])
+        tree.links.new(resolution.outputs["Curve"], sweep.inputs["Curve"])
+        tree.links.new(profile.outputs["Curve"], sweep.inputs["Profile Curve"])
+        tree.links.new(sweep.outputs["Mesh"], out.inputs["Geometry"])
+        proxy.modifiers.new("Strands", "NODES").node_group = tree
+        bpy.context.view_layer.update()
+        yield proxy
+    finally:
+        bpy.data.objects.remove(proxy, do_unlink=True)
+        bpy.data.meshes.remove(mesh)
+        bpy.data.node_groups.remove(tree)
+
+
+def _hair_pbr(material, hair):
+    """Approximate a native hair shader for glTF, preserving a mixed PBR branch."""
+    copy = material.copy()
+    copy.name = material.name + " PBR"
+    tree = copy.node_tree
+    output = next(
+        n for n in tree.nodes if n.type == "OUTPUT_MATERIAL" and n.is_active_output
+    )
+    branch = next(
+        (
+            n
+            for n in tree.nodes
+            if n.type == "BSDF_PRINCIPLED" and n.outputs[0].is_linked
+        ),
+        None,
+    )
+    if branch is None:
+        branch = tree.nodes.new("ShaderNodeBsdfPrincipled")
+        if getattr(hair, "parametrization", None) == "MELANIN":
+            # glTF has no melanin or strand scattering. Use an editable tint.
+            base = max(0.008, (1 - hair.inputs["Melanin"].default_value) ** 2)
+            red = hair.inputs["Melanin Redness"].default_value
+            color = (base, base * (1 - 0.65 * red), base * (1 - red), 1)
+        else:
+            color = hair.inputs["Color"].default_value
+        branch.inputs["Base Color"].default_value = color
+        branch.inputs["Roughness"].default_value = hair.inputs[
+            "Roughness"
+        ].default_value
+    tree.links.new(branch.outputs[0], output.inputs["Surface"])
+    copy["aw_approximation"] = "hair_to_pbr"
+    return copy
+
+
+def _input(socket):
+    return socket.links[0].from_node if socket.is_linked else None
+
+
+def _portable_material(material, created):
+    """Lower known Blender-only branches on a copy. Never edit artist nodes."""
+    if not material or not material.node_tree:
+        return material
+    tree = material.node_tree
+    output = next(
+        (n for n in tree.nodes if n.type == "OUTPUT_MATERIAL" and n.is_active_output),
+        None,
+    )
+    shader = _input(output.inputs["Surface"]) if output else None
+    if not shader:
+        return material
+    branches = (
+        [_input(s) for s in shader.inputs[1:3]]
+        if shader.type == "MIX_SHADER"
+        else [shader]
+    )
+    hair = next(
+        (n for n in branches if n and n.type in {"BSDF_HAIR_PRINCIPLED", "BSDF_HAIR"}),
+        None,
+    )
+    if hair:
+        result = _hair_pbr(material, hair)
+        created.insert(0, ("material", result))
+        return result
+    if shader.type == "MIX_SHADER" and not shader.inputs[0].is_linked:
+        first, second = branches
+        if (
+            first
+            and second
+            and {first.type, second.type} == {"BSDF_TRANSPARENT", "BSDF_GLOSSY"}
+        ):
+            result = material.copy()
+            created.insert(0, ("material", result))
+            tree = result.node_tree
+            bs = tree.nodes.new("ShaderNodeBsdfPrincipled")
+            alpha = shader.inputs[0].default_value
+            if first.type == "BSDF_GLOSSY":
+                alpha, second = 1 - alpha, first
+            bs.inputs["Alpha"].default_value = alpha
+            bs.inputs["Base Color"].default_value = second.inputs["Color"].default_value
+            bs.inputs["Roughness"].default_value = second.inputs[
+                "Roughness"
+            ].default_value
+            tree.links.new(bs.outputs[0], tree.nodes[output.name].inputs["Surface"])
+            result.surface_render_method = "BLENDED"
+            result["aw_approximation"] = "transparent_gloss_to_alpha"
+            return result
+    if shader.type != "BSDF_PRINCIPLED":
+        return material
+    gamma = _input(shader.inputs["Base Color"])
+    normal = _input(shader.inputs["Normal"])
+    bump = normal and normal.type == "BUMP"
+    tex = None
+    if gamma and gamma.type == "GAMMA" and not gamma.inputs["Gamma"].is_linked:
+        tex = _input(gamma.inputs["Color"])
+    # Packed images from an appended library are lazy until size is read.
+    convert = tex and tex.type == "TEX_IMAGE" and tex.image and all(tex.image.size)
+    if not bump and not convert:
+        return material
+    result = material.copy()
+    created.insert(0, ("material", result))
+    tree = result.node_tree
+    flags = []
+    if bump:
+        flags.append("procedural_bump_omitted")
+        tree.links.remove(tree.nodes[shader.name].inputs["Normal"].links[0])
+    if convert:
+        import numpy as np
+
+        w, h = tex.image.size
+        pixels = np.empty((w * h, 4), dtype="f")
+        tex.image.pixels.foreach_get(pixels.ravel())
+        pixels[:, :3] = (
+            np.maximum(pixels[:, :3], 0) ** gamma.inputs["Gamma"].default_value
+        )
+        image = bpy.data.images.new(
+            tex.image.name + " PBR", width=w, height=h, alpha=True, float_buffer=True
+        )
+        created.insert(0, ("image", image))
+        image.pixels.foreach_set(pixels.ravel())
+        image.update()
+        image.pack()
+        texture = tree.nodes[tex.name]
+        texture.image = image
+        tree.links.new(
+            texture.outputs["Color"], tree.nodes[shader.name].inputs["Base Color"]
+        )
+        flags.append("gamma_to_base_color")
+    result["aw_approximation"] = "+".join(flags)
+    return result
+
+
+def bake_character(scene, parts, frames, collection, *, materials=None, hair_sides=4):
+    """Bake body_bind.assemble output to independent meshes for export_motion_gltf.
+
+    materials maps Blender materials to portable PBR replacements, only on delivery
+    copies. The source groom, facial drivers, caches and rig remain editable.
+    """
+    frames = _frames(frames)
+    if not isinstance(hair_sides, int) or hair_sides < 3:
+        raise ValueError("Need at least three profile sides")
+    objects = [(role, obj) for role, group in parts.items() for obj in group]
+    if not objects or len(set(obj for _, obj in objects)) != len(objects):
+        raise ValueError("Expected unique character parts")
+    materials = dict(materials or {})
+    results = []
+    with _restore_frame(scene), _delivery_scope() as created:
+        for role, obj in objects:
+            if obj.type not in {"MESH", "CURVE", "CURVES"}:
+                raise ValueError(f"Unsupported character geometry {obj.name}")
+            animated = (
+                obj.modifiers
+                or getattr(obj.data, "shape_keys", None)
+                or obj.data.animation_data
+            )
+            with _mesh_source(scene, obj, hair_sides) as source:
+                if animated:
+                    target = bake_deformation_motion(scene, source, frames, collection)
+                else:
+                    (target,) = bake_transform_motion(
+                        scene, [source], frames, collection
+                    )
+            created.extend([("mesh", target.data), ("object", target)])
+            if not target.data.polygons:
+                raise ValueError(f"No renderable faces for {obj.name}")
+            target["aw_part"] = role
+            target["aw_source"] = target["motion_source"] = obj.name
+            slots = target.data.materials
+            if obj.type == "CURVES" and not len(slots) and obj.active_material:
+                slots.append(obj.active_material)
+            for i, material in enumerate(slots):
+                if material not in materials:
+                    materials[material] = _portable_material(material, created)
+                if materials[material] != material:
+                    slots[i] = materials[material]
+            results.append(target)
+    return results
+
+
 def export_motion_gltf(scene, objects, filepath, *, first, last):
     """Use Blender's native glTF exporter for selected delivery objects only."""
     objects = tuple(objects)
@@ -326,3 +577,22 @@ def export_motion_gltf(scene, objects, filepath, *, first, last):
             for obj in previous_selection:
                 obj.select_set(True)
             bpy.context.view_layer.objects.active = previous_active
+
+
+def dolly_lights(scene, lamps):
+    """Align a static studio to the dolly azimuth and follow its translation only."""
+    from mathutils import Matrix, Vector
+    from math import atan2
+
+    camera = scene.camera
+    aim = camera.matrix_world.to_3x3() @ Vector((0, 0, -1))
+    spin = Matrix.Rotation(atan2(-aim.x, aim.y), 4, "Z")
+    for lamp in lamps:
+        if lamp.type != "LIGHT" or lamp.parent or lamp.animation_data:
+            raise ValueError("Need static unparented studio lamps")
+        lamp.matrix_world = spin @ lamp.matrix_world
+        follow = lamp.constraints.new("CHILD_OF")
+        follow.target = camera
+        follow.use_rotation_x = follow.use_rotation_y = follow.use_rotation_z = False
+        follow.use_scale_x = follow.use_scale_y = follow.use_scale_z = False
+        follow.inverse_matrix = Matrix.Translation(-camera.matrix_world.translation)

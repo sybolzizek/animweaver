@@ -18,6 +18,8 @@ export type ThreeMaterialIsolationOptions3D = {
   instance: string;
   /** Omit to isolate every mesh material in the instance. */
   nodes?: readonly ThreeNodeRef3D[];
+  /** Select assembled parts by Blender role, including all material primitives. */
+  parts?: readonly string[];
 };
 
 function materialList(material: MeshMaterial) {
@@ -49,15 +51,23 @@ export function isolateThreeInstanceMaterials3D(
   if (!options.instance?.trim()) throw new Error('Three material-isolation instance must not be empty');
   const instance = runtime.instances.get(options.instance);
   if (!instance) throw new Error(`Three project instance ${options.instance} does not exist`);
-  const roots = options.nodes?.length
+  if (options.parts?.length && options.nodes?.length)
+    throw new Error('Select either parts or nodes to isolate materials');
+  const roots = options.parts?.length
+    ? options.parts.flatMap(role => {
+      const members = instance.parts.get(role);
+      if (!members) throw new Error(`Unknown character part ${role}`);
+      return members;
+    })
+    : options.nodes?.length
     ? options.nodes.map(ref => {
       if (ref.instance !== options.instance)
         throw new Error(`Three material node ${ref.instance} leaves instance ${options.instance}`);
       const object = resolveThreeNodeRef3D(runtime, ref);
       assertInstanceNode(options.instance, object);
-      return object;
+      return object === instance.root ? instance.asset_root : object;
     })
-    : [instance.root];
+    : [instance.asset_root];
   const meshes = collectMeshes(roots);
   if (!meshes.length) throw new Error(`Three material isolation for ${options.instance} contains no meshes`);
   const originals = new Map<Mesh, MeshMaterial>();
@@ -103,7 +113,7 @@ export function inspectThreeMaterialSharing3D(
   const target = runtime.instances.get(instanceKey);
   if (!target) throw new Error(`Three project instance ${instanceKey} does not exist`);
   const owners = new Map<Material, Set<string>>();
-  for (const [key, instance] of runtime.instances) instance.root.traverse(object => {
+  for (const [key, instance] of runtime.instances) instance.asset_root.traverse(object => {
     const mesh = object as Mesh;
     if (!mesh.isMesh) return;
     for (const material of materialList(mesh.material)) {
@@ -113,7 +123,7 @@ export function inspectThreeMaterialSharing3D(
     }
   });
   const materials = new Set<Material>();
-  target.root.traverse(object => {
+  target.asset_root.traverse(object => {
     const mesh = object as Mesh;
     if (mesh.isMesh) materialList(mesh.material).forEach(material => materials.add(material));
   });

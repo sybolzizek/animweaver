@@ -1,3 +1,4 @@
+import os
 import unittest
 from pathlib import Path
 
@@ -52,7 +53,7 @@ class ProfileSolve(unittest.TestCase):
         np.testing.assert_allclose(delta[3:], v[3:])
 
 
-LAB = Path(__file__).resolve().parents[3] / "experiments/flame-lab"
+LAB = Path(os.environ["ANIMWEAVER_LAB"]) if "ANIMWEAVER_LAB" in os.environ else Path(__file__).resolve().parents[3] / "experiments/flame-lab"
 
 
 @unittest.skipUnless((LAB / "flame.bin").exists(), "Local FLAME lab unavailable")

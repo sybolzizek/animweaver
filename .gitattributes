@@ -1,0 +1,2 @@
+# TypeScript emits LF. Keep generated JS clean after a build on Windows.
+*.mjs text eol=lf

@@ -2,13 +2,13 @@
 
 Read the installed `KERNEL-GUIDE.md` for native APIs and `PRODUCTION-GUIDE.md` for the executable production entry and preview/export contract.
 
-`reference-materials asset <model.glb|model.gltf> --out <new-directory>` preserves the source asset and creates editable production code. Use `--asset-root` for explicitly enclosed external resources and `--include` for credits or other dependencies. No modeling or automatic performance is implied by staging.
+`animweaver init <model.glb|model.gltf> --out <new-directory>` preserves the source asset and creates editable production code. Use `--asset-root` for explicitly enclosed external resources and `--include` for credits or other dependencies. No modeling or automatic performance is implied by staging.
 
-Native entries export `createProduction({canvas,width,height})` and return a render session. Author actions through native clips/controllers; use the project/shot layer where its ownership and timeline help. Cameras, lights, materials and passes support the action without imposing a house style.
+Canvas entries use `createCanvasSession` for absolute-time drawing, including mixed image and rendered layers. Native entries export `createProduction({canvas,width,height})` and return a render session. Author actions through native clips/controllers; use the project/shot layer where its ownership and timeline help. Cameras, lights, materials and passes support the action without imposing a house style.
 
 For independent camera position, attention, FOV and roll, see the composable camera queries in `<root>/KERNEL-GUIDE.md`. Weighted targets and explicit temporal taps may share scene-independent trajectory queries. They do not make current-frame native objects safe for future-pose queries. The production guide also documents explicit GLB reserialization/repair through `operators/asset-repack.mjs`; ordinary staging continues to preserve original bytes.
 
-`reference-materials preview <production.mjs>` provides local playback/seek. `reference-materials render <production.mjs> --out <new-directory> --video` exports the requested frame range. Absolute-time sampling supports deterministic seeking; simulations and temporal passes need explicit caches/reset/preroll. Output correctness and natural action quality remain separate judgments.
+`animweaver preview <production.mjs>` provides local playback/seek. `animweaver render <production.mjs> --out <new-directory> --video` exports the requested frame range. Absolute-time sampling supports deterministic seeking; simulations and temporal passes need explicit caches/reset/preroll. Output correctness and natural action quality remain separate judgments.
 
 Keep editable code, assets, source rigs and required cache files. Old bundled productions and the example/geometry CLI commands are retired; no example assets are assumed present in a fresh installation.
 

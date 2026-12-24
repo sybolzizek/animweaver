@@ -18,11 +18,10 @@ finished = "groom_file" in cfg
 precision = cfg.get("precision", False)
 silk = cfg.get("wardrobe") == "silk"
 here = Path(__file__).resolve().parent
-sys.path[:0] = [str(here), cfg["lab"]]
-import curves
-import fittings
-import native_rig
-import ocular
+sys.path[:0] = [str(here), str(here.parents[1]), cfg["lab"]]
+from operators.portrait_run import curves, native_rig  # noqa: E402
+import fittings  # noqa: E402 - supplied by the selected portrait lab
+import ocular  # noqa: E402
 
 start = time.perf_counter()
 stamps = {}
@@ -106,10 +105,10 @@ if cfg.get("iris") is not None:
     r = np.hypot(x, y)
     t = np.clip((r - 2.55) / 0.52, 0, 1) * np.clip((5.85 - r) / 0.67, 0, 1)
     pigment = np.array(cfg["iris"])
-    if finished:
+    if finished or cfg.get("calibrated_sclera"):
         pigment = np.maximum(pigment, [0.046, 0.021, 0.010])
         a[:, :, :3] *= 1 - 0.32 * np.clip((r - 6.0) / 1.8, 0, 1)[:, :, None]
-        if cfg.get("stage_feedback"):
+        if cfg.get("stage_feedback") or cfg.get("calibrated_sclera"):
             # Dampen the white annulus between the limbus and the scleral gradient.
             a[:, :, :3] *= (
                 1
@@ -152,7 +151,7 @@ if precision:
     precision_look.install(d, head, tree, bs, tex)
 b.context.view_layer.update()
 if finished:
-    import portrait_groom
+    from operators.portrait_run import portrait_groom
     import portrait_cloth
 
     counts = portrait_groom.install(d, head, cfg)
@@ -168,6 +167,7 @@ else:
     counts = curves.install(d, head, cfg["hair_color"])
 rig = native_rig.install(d, head, co, v)
 native_rig.check_rest(head, co(v))
+native_rig.portrait_collection(rig)
 b.data.texts.load(str(Path(cfg["lab"]) / "apply_guides.py"))
 lights = [
     ((-2.6, -3.4, 3.3), 445, 3.8, (1.0, 0.94, 0.9)),

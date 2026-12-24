@@ -292,14 +292,14 @@ def register_image_tools(mcp, work):
         output: str,
         time: FiniteFloat | None = None,
         fps: int = 24,
-        backend: Literal["canvas2d", "three"] = "canvas2d",
+        backend: Literal["auto", "canvas2d", "three"] = "auto",
     ) -> dict:
         """Render a PNG at time (seconds), or submit an MP4 export at fps.
 
         PNG returns the finished file and retains transparency. MP4 returns a job ID:
         use inspect_cutout_video to read status and the finished file. Repeating the
         same MP4 request returns the same job. MP4 rejects unfilled frames.
-        canvas2d supports the complete scene contract. three is a GPU plane
+        Auto uses Three for nested scene sources and Canvas2D otherwise. Three is a GPU plane
         backend for transform groups, local time, editable scene sources, perspective
         camera tracks, plane depth, layer opacity, nested isolated group opacity and
         explicit depth order, plus normal/add/multiply/screen compositing for layers
@@ -329,7 +329,8 @@ def register_image_tools(mcp, work):
 
     @mcp.tool()
     async def audit_cutout_scene(
-        id: str, fps: int = 12, max_frames: int = 480, pop_ratio: float = 3
+        id: str, fps: int = 12, max_frames: int = 480, pop_ratio: float = 3,
+        backend: Literal["auto", "canvas2d", "three"] = "auto",
     ) -> dict:
         """Audit a scene at key events and regular samples without exporting a video.
 
@@ -339,7 +340,7 @@ def register_image_tools(mcp, work):
         implicated track or compositing relationship; it does not alter the scene.
         """
         return await asyncio.to_thread(
-            scene_audit.audit, work, work.load(id), fps, max_frames, pop_ratio
+            scene_audit.audit, work, work.load(id), fps, max_frames, pop_ratio, backend
         )
 
     @mcp.tool()

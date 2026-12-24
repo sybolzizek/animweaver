@@ -820,7 +820,7 @@ function createCompositor(renderer, width, height, resources) {
   return {compose, copy};
 }
 
-async function buildGraph({spec, url, renderer, loader, resources, ancestry, output}) {
+async function buildGraph({spec, url, renderer, loader, resources, ancestry, output, sceneRoot}) {
   const finalCamera = makeCamera();
   const stageCamera = makeCamera();
   const groups = new Map(spec.groups.map(node => [node.key, node]));
@@ -870,7 +870,7 @@ async function buildGraph({spec, url, renderer, loader, resources, ancestry, out
     };
     if (ancestry.includes(node.scene_id))
       throw new Error(`Cyclic scene source dependency at ${node.scene_id}`);
-    const childUrl = new URL(`/scenes/${node.scene_id}/scene.json`, url);
+    const childUrl = new URL(`${node.scene_id}/scene.json`, sceneRoot);
     const childSpec = await fetchSpec(childUrl);
     const child = await buildGraph({
       spec:childSpec,
@@ -878,6 +878,7 @@ async function buildGraph({spec, url, renderer, loader, resources, ancestry, out
       renderer,
       loader,
       resources,
+      sceneRoot,
       ancestry:[...ancestry, node.scene_id],
       output:true,
     });
@@ -1156,7 +1157,7 @@ async function buildGraph({spec, url, renderer, loader, resources, ancestry, out
   };
 }
 
-export async function loadThreeScene(canvas, source) {
+export async function loadThreeScene(canvas, source, {sceneRoot} = {}) {
   const url = new URL(source, document.baseURI);
   const spec = await fetchSpec(url);
   const renderer = new THREE.WebGLRenderer({
@@ -1181,6 +1182,7 @@ export async function loadThreeScene(canvas, source) {
     renderer,
     loader,
     resources,
+    sceneRoot:sceneRoot ?? new URL("/scenes/",url),
     ancestry:[],
     output:false,
   });

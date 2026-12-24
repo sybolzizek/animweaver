@@ -1,3 +1,5 @@
+import { resolveAssetClip3D } from './three-runtime.mjs';
+import { bindThreeInstanceClip3D } from './three-project-runtime.mjs';
 function nonEmpty(value, label) {
     if (typeof value !== 'string' || !value.trim())
         throw new Error(`${label} must not be empty`);
@@ -36,20 +38,15 @@ export function resolveThreeBoneRef3D(runtime, ref) {
 export function resolveThreeCameraRef3D(runtime, ref) {
     return resolveThreeNodeRef3D(runtime, ref, 'camera');
 }
-/** Resolves by source clip name, with a decimal source index as an explicit fallback. */
+/** Match strings by name before decimal fallback. Numbers always select an index. */
 export function resolveThreeClipRef3D(runtime, ref) {
     nonEmpty(ref.instance, 'Three clip instance');
-    nonEmpty(ref.clip, 'Three clip key');
+    if (typeof ref.clip !== 'number')
+        nonEmpty(ref.clip, 'Three clip key');
     const instance = runtime.instances.get(ref.instance);
     if (!instance)
         throw new Error(`Three project instance ${ref.instance} does not exist`);
-    const named = instance.source.animations.find(clip => clip.name === ref.clip);
-    if (named)
-        return named;
-    const index = Number(ref.clip);
-    if (Number.isInteger(index) && index >= 0 && index < instance.source.animations.length)
-        return instance.source.animations[index];
-    throw new Error(`Three clip ${ref.instance}/${ref.clip} does not exist`);
+    return bindThreeInstanceClip3D(instance, resolveAssetClip3D(instance.source, ref.clip));
 }
 /** Converts a runtime object back into a serializable project reference when possible. */
 export function threeNodeRefFromObject3D(runtime, object) {

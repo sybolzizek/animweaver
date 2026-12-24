@@ -1,4 +1,4 @@
-"""Local research runner. Each invocation owns exactly one fresh output directory."""
+"""Multi-view portrait authoring. Each invocation owns one fresh output directory."""
 
 import argparse
 import json
@@ -10,8 +10,16 @@ import time
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-BASE = HERE.parents[3]
-sys.path.insert(0, str(HERE.parents[1]))
+PACKAGE = HERE.parent.parent
+sys.path.insert(0, str(PACKAGE))
+
+
+def default_lab():
+    # Only the source checkout has a sibling experiments directory. Installed
+    # packages can be arbitrarily close to a filesystem root.
+    return Path(
+        os.getenv("ANIMWEAVER_LAB") or PACKAGE.parent.parent / "experiments/flame-lab"
+    )
 
 
 def main():
@@ -20,7 +28,11 @@ def main():
         "sheet", type=Path, help="Equal columns: front / oblique / left-facing profile"
     )
     parser.add_argument("out", type=Path)
-    parser.add_argument("--lab", type=Path, default=BASE / "experiments/flame-lab")
+    parser.add_argument(
+        "--lab",
+        type=Path,
+        default=default_lab(),
+    )
     parser.add_argument(
         "--blender", default=os.getenv("ANIMWEAVER_BLENDER") or shutil.which("blender")
     )
@@ -100,7 +112,7 @@ def main():
         from operators.surface_edit.graph_fit import local_guard
         from operators.surface_edit.quality import inspect_surface
         from oral import oral
-        from profile_rays import ProfileRays, profile_trace
+        from profile_rays import ProfileRays, profile_trace, calibrate_profile
         from solve import refine
         from surface_pass import detail, model_paths, parse_views
         from semantic_support import face_probability, fuse
@@ -113,8 +125,6 @@ def main():
             profile = None
             stats["warnings"].append("Profile excluded: " + str(error))
         mark("detection")
-        beta, state, _ = fit.solve([refs[0]], profile=profile)
-        initial = fit.pose(beta, state[0, :100], state[0, 100])
         images = [
             multiview.raw_detect(*r, True)[0]
             for r in refs[: 2 + int(profile is not None)]
@@ -129,6 +139,23 @@ def main():
                 *(fuse(obs, labels) for obs, labels in zip(observations, parsed))
             )
             mark("semantic")
+        if profile is not None and not args.baseline:
+            try:
+                stats["profile_registration"] = calibrate_profile(
+                    profile,
+                    *multiview.raw_detect(*refs[2], True),
+                    probability=face_probability(parsed[2])
+                    if parsed is not None
+                    else None,
+                )
+            except ValueError as error:
+                stats["warnings"].append("Profile excluded: " + str(error))
+                profile = None
+                images = images[:2]
+                if parsed is not None:
+                    parsed = parsed[:2]
+        beta, state, _ = fit.solve([refs[0]], profile=profile)
+        initial = fit.pose(beta, state[0, :100], state[0, 100])
         rays = None
         if profile is not None:
             side = multiview.raw_detect(*refs[2], True)
@@ -294,7 +321,9 @@ def main():
         np.savez(d / "oral.npz", **oral(q), **optics, names=[], angles=[])
         np.savez(d / "controls.npz", **controls(q, beta, optics))
         mark("shape")
-        views, coverage = project(d, refs if profile else refs[:2], q, cameras, profile)
+        views, coverage = project(
+            d, refs if profile else refs[:2], q, cameras, profile, parsed=parsed
+        )
         if min(v["samples"] for v in views) < 500:
             raise ValueError("Insufficient visible skin")
         stats["atlas_support"] = coverage
@@ -315,6 +344,7 @@ def main():
             )
         cfg = dict(
             iris=tone,
+            calibrated_sclera=parsed is not None and tone is not None,
             views=views,
             lab=str(lab),
             hair_color=color.tolist(),
@@ -371,5 +401,80 @@ def main():
         print("AW TOTAL", stats["elapsed"], flush=True)
 
 
+def check_runtime():
+    import importlib
+
+    lab = default_lab().resolve()
+
+    def missing(names):
+        errors = {}
+        for name in names:
+            try:
+                importlib.import_module(name)
+            except Exception as exc:
+                errors[name] = str(exc)
+        return errors
+
+    base = missing(["numpy", "PIL", "scipy", "cv2", "operators.surface_edit"])
+    sys.path[:0] = [str(lab), str(lab.parent / ".freeform-deps")]
+    dependencies = (
+        missing(
+            [
+                "fit",
+                "atlas",
+                "multiview",
+                "groom",
+                "oral",
+                "articulation",
+                "hairmap",
+                "surface_pass",
+                "eye_pass",
+                "semantic_support",
+                "onnxruntime",
+                "profile_rays",
+                "solve",
+                "bake",
+            ]
+        )
+        if lab.is_dir()
+        else {"lab": "Missing directory"}
+    )
+    if lab.is_dir():
+        for name in (
+            "attribution.md",
+            "Callable-LICENSE.txt",
+            "fittings.py",
+            "ocular.py",
+            "apply_guides.py",
+        ):
+            if not (lab / name).is_file():
+                dependencies[name] = "Missing lab file"
+    models = {}
+    if "surface_pass" in sys.modules:
+        from surface_pass import model_paths
+
+        models = {str(p): p.is_file() for p in model_paths()}
+    else:
+        # Configured files can still be checked without a lab or numeric imports.
+        for key in ("AW_MOGE", "AW_PARSING"):
+            if path := os.getenv(key):
+                models[str(Path(path))] = Path(path).is_file()
+    print(
+        json.dumps(
+            dict(
+                python=sys.executable,
+                python_version=sys.version.split()[0],
+                import_errors=base,
+                lab=str(lab),
+                portrait_errors=dependencies,
+                dense_models=models,
+            )
+        )
+    )
+
+
 if __name__ == "__main__":
-    main()
+    if sys.argv[1:] == ["--check-runtime"]:
+        check_runtime()
+    else:
+        main()

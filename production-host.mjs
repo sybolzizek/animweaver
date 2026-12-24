@@ -1,6 +1,7 @@
 import {createServer} from 'node:http';
 import {readFile, realpath, mkdir, writeFile} from 'node:fs/promises';
 import {existsSync} from 'node:fs';
+import {launchBrowser} from './cutout-host.mjs';
 import {dirname, resolve, join, sep, extname, relative, isAbsolute} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {createRequire} from 'node:module';
@@ -11,7 +12,7 @@ const kit = dirname(fileURLToPath(import.meta.url));
 const require = createRequire(import.meta.url);
 const mime = {'.mjs':'text/javascript','.js':'text/javascript','.json':'application/json',
   '.glb':'model/gltf-binary','.gltf':'model/gltf+json','.bin':'application/octet-stream',
-  '.png':'image/png','.jpg':'image/jpeg','.jpeg':'image/jpeg','.webp':'image/webp',
+  '.png':'image/png','.jpg':'image/jpeg','.jpeg':'image/jpeg','.webp':'image/webp','.svg':'image/svg+xml',
   '.ktx2':'image/ktx2','.wasm':'application/wasm','.hdr':'application/octet-stream','.wav':'audio/wav'};
 async function dependencyRoot(name){
   let directory=dirname(require.resolve(name));
@@ -22,13 +23,13 @@ async function dependencyRoot(name){
 }
 const shell = (entry, width, height) => `<!doctype html><html lang="en"><meta charset="utf-8">
 <title>AnimWeaver preview</title><style>html,body{margin:0;background:#17191c;color:#ddd;font:13px system-ui;height:100%}body{display:flex;flex-direction:column}canvas{display:block;min-height:0;flex:1;width:100%;object-fit:contain}footer{display:flex;gap:12px;align-items:center;padding:12px 20px}input{flex:1}button{background:#33373d;color:inherit;border:1px solid #555;border-radius:5px;padding:5px 12px}output{min-width:130px}</style>
-<script type="importmap">{"imports":{"three":"/vendor/three/build/three.module.js","three/addons/":"/vendor/three/examples/jsm/","three-mesh-bvh":"/vendor/bvh/src/index.js","meshoptimizer":"/vendor/meshoptimizer/index.js","animweaver/":"/kit/"}}</script>
+<script type="importmap">{"imports":{"/three.module.js":"/vendor/three/build/three.module.js","three":"/vendor/three/build/three.module.js","three/addons/":"/vendor/three/examples/jsm/","three-mesh-bvh":"/vendor/bvh/src/index.js","meshoptimizer":"/vendor/meshoptimizer/index.js","animweaver/":"/kit/"}}</script>
 <canvas width="${width}" height="${height}"></canvas><footer><button id="play">Play</button><input id="seek" type="range" min="0" value="0"><output id="time"></output></footer>
 <script type="module">
 const {createProduction}=await import(${JSON.stringify(entry)});
 const production=await createProduction({canvas:document.querySelector('canvas'),width:${width},height:${height}});
 const session=production.session;
-if(!session?.renderFrame||!session.shot?.context)throw Error('createProduction must return a native ThreeRenderSession as session');
+if(!session?.renderFrame||!session.shot?.context)throw Error('createProduction must return a session with renderFrame and shot.context');
 const {fps,frame_count}=session.shot.context;
 if(!Number.isInteger(frame_count)||frame_count<1||!Number.isFinite(fps)||fps<=0)throw Error('Invalid production frame count/fps');
 const slider=document.querySelector('#seek'),time=document.querySelector('#time'),play=document.querySelector('#play');
@@ -75,23 +76,17 @@ export async function serveProduction({entry, width=1920, height=1080, port=0, r
 
 function base64(bytes){return Buffer.from(bytes,'base64');}
 
-/** Headless host for caller-owned native Three render sessions; no scene translation. */
+/** Headless host for caller-owned animation sessions. */
 export async function renderProduction({entry,out,width=1920,height=1080,root,browser:executablePath,
   video=false,frames=[],start=0,end,audio,ffmpeg=process.env.REFERENCE_FFMPEG||'ffmpeg',crf=17}){
   out=resolve(out);
   if(existsSync(out))throw Error('Output directory already exists; choose a new directory');
   if(!Number.isFinite(crf)||crf<0||crf>51)throw Error('H.264 CRF must be between 0 and 51');
-  const {chromium}=require('playwright-core');
-  executablePath ||= process.env.REFERENCE_BROWSER_EXECUTABLE;
-  if(!executablePath)executablePath=[
-    'C:/Program Files/Google/Chrome/Application/chrome.exe',
-    'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',
-    chromium.executablePath()].find(existsSync);
   const host=await serveProduction({entry,width,height,root});
   let browser,encoder,encoding;
   const errors=[];const written=[];
   try{
-    browser=await chromium.launch({executablePath,headless:true,args:['--enable-unsafe-swiftshader']});
+    browser=await launchBrowser(executablePath);
     const page=await browser.newPage({viewport:{width,height},deviceScaleFactor:1});
     page.on('pageerror',error=>errors.push(error.message));
     const initializationFailure=new Promise((_,reject)=>page.once('pageerror',reject));

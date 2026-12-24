@@ -1,4 +1,4 @@
-"""Local image materials and cutout scenes over MCP stdio."""
+"""AnimWeaver authoring tools over MCP stdio."""
 
 import argparse
 import hashlib
@@ -98,7 +98,7 @@ def kernel_capability_report() -> dict:
             "guide": "reference-materials://guide/kernel",
         },
         "modules": KERNEL_MODULES,
-        "development_focus": "High-quality motion for 3D assets across geometry detail levels.",
+        "development_focus": "Animation across drawing, layers, native 3D and compositing. See animation_tools for all areas.",
         "acceptance": {
             "scope": "Motion quality requires rendered playback; API validity alone is insufficient.",
         },
@@ -243,23 +243,33 @@ class Materials:
         )
 
 
+def animation_tools(area: str | None = None, brief: bool = False) -> dict:
+    """List areas. With area and brief=true, return one entry and its limits. Omit brief for modules and examples."""
+    base = Path(__file__).resolve().parent
+    catalog = json.loads((base / "tools.json").read_text(encoding="utf-8"))
+    if area is None:
+        return {"root": str(base), "areas": {k: v["title"] for k, v in catalog.items()}}
+    if area not in catalog:
+        raise ValueError("Choose one of " + ", ".join(catalog))
+    entry = catalog[area]["start"] if brief else catalog[area]
+    return {"root": str(base), "area": area, **entry}
+
+
 def serve(root):
+    # Recreate the configured workspace when a previous scratch folder was removed.
+    root.mkdir(parents=True, exist_ok=True)
     work = Materials(root)
     mcp = FastMCP(
-        "reference-materials",
+        "AnimWeaver",
         instructions=(
-            "Local images, editable cutout trees, renderable scenes, and frame-exact films. Before rigging a "
-            "shot, identify what shares a surface, what must stay in contact and what must "
-            "pass in front or behind. Split only where motion or occlusion requires it. "
-            "Inspect a frame where those relationships are most stressed before final export. "
-            "Tracked 2D points can retarget selected scene nodes without replacing the rig; "
-            "audit the revised scene before export and repair the implicated relationship. "
-            "Use an AnimWeaver scene package when editable materials must move between workspaces. "
-            "Build long work as ordered film shots with explicit frames, beat alignment and events; "
-            "inspect the compiled timeline before rendering the complete film. "
-            "Read reference-materials://guide/compositing for coordinate conventions and repair choices."
+            "Create animation using drawing, images, 2.5D layers, 3D, Python and Blender. "
+            "animation_tools lists composable authoring areas and their entry points. "
+            "Use animation_runtime for setup problems, inspect_animation_asset to discover objects, "
+            "build_portrait for three views and assemble_character for rigged Blender source files. "
+            "The mcp field names callable tools. Commands and modules run in the local workspace."
         ),
     )
+    mcp.tool()(animation_tools)
 
     @mcp.resource("reference-materials://guide/compositing", mime_type="text/markdown")
     def compositing_guide() -> str:

@@ -41,6 +41,18 @@ bpy.ops.render.render()
 
 This example assumes square pixels, a horizontal sensor fit and a single source camera. The [Blender check](../tests/check_clay_review.py) compares off-center projections against the original film and checks that linked meshes can receive independent materials.
 
+## Leather close-ups
+
+The [set-in sleeve fit](../operators/set_in_fit.py) uses the sewing form, shoulder and elbow joints, and four connected panel grids. It measures the torso separately from the arms and distinguishes the open jacket’s outer circumference from the length of the fabric. The front opening and the space below the armhole are separate measurements.
+
+In the bent-arm shot, the fitted jacket measures 286 mm deep at chest height. The shoulder adjustment adds 10 mm on each side, bringing the distance between the two sleeve seams from 445.5 to 465.5 mm. The sleeve caps follow the shoulders while the chest, waist and cuffs retain their fit. The skeleton and animation stay the same.
+
+Use `widen_shoulders` on the fitted displacement field before binding the jacket and its trim. Pass the total increase in metres as `extra_width`. Check clearance on the sewing form after adjusting the shoulders. The ten sampled poses in this shot were also checked for intersections between the outer shell and the knit layer.
+
+Leon’s jacket uses [garment_grain](../operators/garment_grain.py). The leather shader samples dye and grain from the garment’s three-dimensional rest coordinates. It measures wear along the actual seam meshes. The collar and fasteners keep their own materials.
+
+For the bent sleeve, `evaluate_folds` samples the posed mesh, relaxes overstretched edges and sharpens folds under compression. The paired-shell option requires matching outer and inner vertex order. Both layers receive the same offset and seam vertices stay pinned. `pose_copy` puts the sampled poses on a separate render mesh. The [Blender test](../tests/check_garment_grain.py) checks the grain coordinates, pose playback and shell spacing.
+
 ## Credits
 
 These are unofficial studies of characters from *Phantom Blade Zero*, *Final Fantasy VII*, *Cyberpunk 2077*, *Resident Evil 4* and *Street Fighter 6*. The respective owners retain their rights to the characters and designs. The code license covers the software. The source recordings and character files are not distributed here.

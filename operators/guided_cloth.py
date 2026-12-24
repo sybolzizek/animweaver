@@ -9,6 +9,7 @@ def drape(
     *,
     capsules=None,
     contact=None,
+    swept_contact=None,
     wrap=False,
     fps=24,
     steps=5,
@@ -19,7 +20,8 @@ def drape(
     gravity=(0, 0, -9.81),
 ):
     """Animated TxMxNx3 guide. Pin weights 0..1. Capsules TxKx7 [start,end,radius].
-    Structural, shear and second-neighbor distance constraints. No self collision.
+    swept_contact(t0,t1,old,current) resolves contact across each substep after
+    projection. Structural, shear and second-neighbor constraints. No self collision.
     """
     g = np.asarray(guides, float)
     if (
@@ -84,7 +86,18 @@ def drape(
             raise ValueError("anchor intersects collider")
         return q
 
+    def continuous(t0, t1, old, p):
+        if swept_contact is None:
+            return p
+        q = np.asarray(swept_contact(t0, t1, old.copy(), p.copy()), float)
+        if q.shape != p.shape or not np.isfinite(q).all():
+            raise ValueError("Invalid swept contact")
+        if np.any((w[:, 0] == 1) & (np.linalg.norm(q - p, axis=1) > 1e-6)):
+            raise ValueError("Pinned vertex crossed the moving support")
+        return q
+
     p = project(0, p)
+    p = continuous(0, 0, p, p)
     result[0] = p
     vel = np.zeros_like(p)
     for frame in range(1, count):
@@ -133,6 +146,7 @@ def drape(
                 p[:, 2] = np.maximum(floor, p[:, 2])
                 p += w * (goal - p)
             p = project(frame - 1 + u, p)
+            p = continuous(frame - 1 + sub / steps, frame - 1 + u, old, p)
             vel = (p - old) / dt
         result[frame] = p
     if not np.isfinite(result).all():
@@ -149,16 +163,10 @@ def capture(obj, frames, first=1):
         or obj.data.shape_keys
     ):
         raise ValueError("invalid capture")
-    obj.shape_key_add(name="Basis")
-    for i, q in enumerate(p):
-        key = obj.shape_key_add(name=f"Frame {first + i}", from_mix=False)
-        key.data.foreach_set("co", q.astype("f").ravel())
-        for j in [-1, 0, 1]:
-            key.value = float(j == 0)
-            key.keyframe_insert(data_path="value", frame=first + i + j)
-    from .blender_motion import _linear
+    from .blender_motion import _vertex_keys
 
-    _linear(obj.data.shape_keys.animation_data.action)
+    samples = np.ascontiguousarray(p, "f").reshape(len(p), -1)
+    _vertex_keys(obj, range(first, first + len(p)), samples, label="Frame {}")
 
 
 def mesh_contact(vertices, triangles, directions, *, gap, reach):

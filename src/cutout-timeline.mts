@@ -1,4 +1,8 @@
 export type Point = readonly [number, number];
+
+export function sceneBackend(spec: {layers: readonly {scene_id?: string | null}[]}) {
+  return spec.layers.some(layer => layer.scene_id) ? 'three' : 'canvas2d';
+}
 export type Timed = {time: number};
 export type Ease = 'linear' | 'smooth' | 'ease_in' | 'ease_out' | 'hold';
 export type Pose = {move: Point; rotate: number; scale: Point; ease?: Ease};

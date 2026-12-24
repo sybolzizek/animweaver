@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#0c0c0e">
+  <title>AnimWeaver · 3D character studies</title>
+  <link rel="stylesheet" href="showcase/gallery.css">
+  <script defer src="showcase/gallery.js"></script>
+</head>
+<body>
+  <header>
+    <a class="brand" href="./index.html" aria-label="AnimWeaver home">
+      <svg viewBox="0 0 64 30" width="56" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M0 29 17 1H27L29 29H19L20 22H14L10 29ZM16 16H20V9ZM30 1H39L38 15L45 1H51L50 15L56 1H64L50 29H42L43 16L36 29H30Z"/></svg>
+      AnimWeaver
+    </a>
+    <nav>
+      <a href="showcase/NOTES.md">Shot notes</a>
+      <a href="README.md">Documentation</a>
+      <a href="https://github.com/sybolzizek/animweaver">GitHub ↗</a>
+    </nav>
+  </header>
+  <main>
+    <section class="hero" aria-labelledby="title">
+      <img class="art" src="showcase/posters/jamie.jpg" alt="">
+      <div class="shade"></div>
+      <div class="tag"><i></i>Agent-driven 3D animation</div>
+      <h1 id="title"><img src="showcase/animweaver.svg" alt="AnimWeaver"></h1>
+      <div class="controls">
+        <button class="play" data-pass="final"><span aria-hidden="true">▶</span> Play final</button>
+        <button data-pass="clay"><svg viewBox="0 0 20 20" width="17" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M10 1 18 5V15L10 19 2 15V5ZM2 5 10 10 18 5M10 10V19"/></svg> Play clay</button>
+      </div>
+      <div class="meta" aria-live="polite">
+        <span id="shot"></span><span id="format"></span>
+      </div>
+      <div class="perfs" aria-hidden="true"></div>
+    </section>
+    <section class="strip" aria-label="Select a character study"></section>
+    <footer><span>AnimWeaver <b>/</b> 0.7.0</span><a href="showcase/NOTES.md#credits">Credits &amp; licenses ↗</a></footer>
+  </main>
+  <dialog aria-labelledby="now">
+    <div class="bar">
+      <strong id="now"></strong>
+      <div class="passes"><button data-pass="final">Final</button><button data-pass="clay">Clay</button></div>
+      <button class="close" aria-label="Close player">×</button>
+    </div>
+    <video controls playsinline preload="metadata"></video>
+    <div class="bar bottom">
+      <button class="step" data-step="-1" aria-label="Previous frame">←</button>
+      <output></output>
+      <button class="step" data-step="1" aria-label="Next frame">→</button>
+      <a class="mp4" href="showcase/final/jamie.mp4">Open MP4 ↗</a>
+    </div>
+  </dialog>
+</body>
+</html>

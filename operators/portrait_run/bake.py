@@ -44,6 +44,17 @@ def iris_tone(image, landmarks):
     return np.clip(np.median(patches, axis=0) ** 2.2, 0.009, 0.32).tolist()
 
 
+def occlusion_support(prob, eye_chin):
+    """Feather uncertain hair boundaries in image space before normalising views."""
+    occluded = prob[:, :, 13] > 0.26
+    if not np.any(occluded):
+        return np.ones(occluded.shape, "f")
+    distance = cv2.distanceTransform((~occluded).astype("uint8"), cv2.DIST_L2, 5)
+    t = np.clip((distance / max(1.0, float(eye_chin)) - 0.022) / 0.105, 0, 1)
+    brow = np.clip(prob[:, :, 6:8].sum(2), 0, 1)
+    return np.maximum(t * t * (3 - 2 * t), brow * (~occluded))
+
+
 def project(d, inputs, v, cameras, profile, size=2048, *, parsed=None):
     import atlas
     import xatlas
@@ -82,6 +93,7 @@ def project(d, inputs, v, cameras, profile, size=2048, *, parsed=None):
             tone = np.median(raw[good], axis=0).astype("f") / 255.0
     pixels = np.zeros((size, size, 3), "f")
     coverage = np.zeros_like(pixels)
+    observed = np.zeros((size, size), "f")
     records = []
     for j, (pr, axis, depth, rgb, mask, ref) in enumerate(views):
         raw, lm = raw_detect(*inputs[j], True)
@@ -95,12 +107,14 @@ def project(d, inputs, v, cameras, profile, size=2048, *, parsed=None):
             for line in [[33, 160, 158, 133, 153, 144], [362, 385, 387, 263, 373, 380]]:
                 cv2.fillConvexPoly(mask, lm[line, :2].astype("i"), 0)
         h, w = mask.shape
+        support_map = None
         if parsed is not None:
             prob = parsed[j]
             # A projected fringe or eyeball must not become permanent skin pigment.
             keep = prob[:, :, [1, 2, 6, 7, 8, 9, 10, 11, 12, 17]].sum(2)
             mask *= np.clip((keep - 0.38) / 0.48, 0, 1)
             mask = np.maximum(mask, prob[:, :, [2, 6, 7, 10, 11, 12]].sum(2) * 0.86)
+            support_map = occlusion_support(prob, lm[152, 1] - lm[[468, 473], 1].mean())
             if j == 0:
                 ref = tone
         mask = cv2.GaussianBlur(mask, (5, 5), 1.4)
@@ -141,6 +155,12 @@ def project(d, inputs, v, cameras, profile, size=2048, *, parsed=None):
                 weight *= 0.18 + 0.82 * sat((X - 14) / 35)
             if j == 2:
                 weight *= sat((X - 34) / 18)
+            if support_map is not None:
+                trust = support_map[yy, xx]
+                # Normalising even a tiny isolated vote would retain a solid
+                # strand-shaped shadow. Keep the confidence after division.
+                weight *= trust
+                observed[y, x] = np.maximum(observed[y, x], trust * sat(weight / 0.08))
             color = np.concatenate(
                 [
                     cv2.remap(
@@ -175,6 +195,8 @@ def project(d, inputs, v, cameras, profile, size=2048, *, parsed=None):
     y, x = np.where(valid)
     p = (v[face[owner[y, x]]] * bc[y, x, :, None]).sum(1)
     alpha = np.clip(coverage[y, x].sum(1) / 0.17, 0, 1)
+    if parsed is not None:
+        alpha = np.minimum(alpha, observed[y, x])
     alpha *= (
         np.clip((p[:, 1] + 104) / 23, 0, 1)
         * np.clip((91 - p[:, 1]) / 18, 0, 1)

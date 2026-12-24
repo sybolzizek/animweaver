@@ -86,3 +86,17 @@ $op = '.\media-tools\reference-materials\operators\portrait_run'
 ```
 
 solve-trace.json 记录观测覆盖、分级步长、证据行数、眼部接受比例与网格质量。eyes 的 1 指模板 X 正侧，-1 指负侧。每侧 before_after_px 依次是正面光学标记、上睑、下睑和斜面同三组，单位是对应观测图像的像素。每组比较眼部求解前后，非新旧成品对比。阶段中的 changed 只统计移动超过 0.000001 mm 的控制点。
+
+## 已装配资产的参考观测
+
+使用 portrait_run.assembled.refit 时提供与 FLAME 对应的当前控制笼、正面及可选斜面，关键点与图像同分辨率。相机按正交模型返回。眼周保护只约束形体变更，不能保证视线改变后仍然接触。将终渲的同视角检测点传入 render_constraints.preserve 的 previous，只传匹配的视角，保存候选增量给下一份工程。皮肤和眼球用同一求值状态的细分网格、相同空间和材质索引，调用 optical_check.ownership，再用下睑曲线运行 below_margin。按同一像素尺度检查超出量和可见区。排除泪线本身、曲线投影折返和细分误差后再定位穿插。
+
+reference_fields.atlas_pull 接收毫米空间正交相机、三角面逐角 UV，末通道为支持权重。混合时必须乘回权重。bands 的照明残差不能直接当位移或实测粗糙度。guide_field 只调整投影切线，受遮挡的深度需要侧面或头皮约束。tube_drape.drape 输入米制动画环网格，列数为偶数，闭合处不重复。先核对原始缓存、碰撞和接缝，再按需用 wrinkle_delta 和 transfer 传递局部褶皱。偏移被限制不等于碰撞已解决。
+
+## 多角度输入与眨眼回归
+
+带有现成装配相机时，surface_pass.detail 可同时接收三组投影、图像和语义，关键点只传可信前两组。reflectance.normalize 用注册法线拟合低阶光照并返回相对色差、细节、局部反差和支持。通过 reference_fields.atlas_pull 深度测试后按支持归一化合并。眼白、阴影、头发误分割和高光影响估计，需中性光复查。
+
+lid_contact.blink_samples 在眼骨枢轴的旋转包络外采样眼睑弧线。lid_rig.setup 用现有眨眼键插值，并将中间样本偏离直线的部分做成驱动修正键。绑定前确认对象空间、枢轴以及左右眼顶点归属。follow_weights 对睫毛只同步根部平移，闭眼时还要核对切线方向。optical_check 与 contact_mesh 必须分开检查。前者评估指定视角下的可见范围，后者检测求值后网格的相交。眼眶内部相交、睑边接触和露到外面的穿插要分别判断。cover_depth 按三角形中心近似，不能当穿透深度。球体包络无法保证角膜和内层睑板之间无穿插。
+
+multiview_groom.HairView 和 bundles 以毫米为单位处理整组曲线。按遮挡和可见侧分配各视图权重。分割缺失不能当成头发不存在。发根需要单独检查，发尖限距不保证发中形状，长度变化后重新测量。回归见 tests/test_view_fitting.py 和 Blender 下的 tests/check_lid_contact.py。

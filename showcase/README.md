@@ -1,4 +1,4 @@
-[![AnimWeaver](animweaver.svg)](../README.md)
+[![AnimWeaver · Play the full clay render](clay/cover.jpg)](clay/jamie.mp4)
 
 [Final renders](../README.md#character-studies) &nbsp; / &nbsp; **Clay renders** &nbsp; / &nbsp; [Shot notes & credits](NOTES.md)
 

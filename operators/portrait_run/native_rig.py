@@ -48,6 +48,8 @@ def attach_lids(obj, head, deltas, rest):
 
 
 def install(d, head, co, vertices):
+    from operators.costume_bind import attach, bind
+
     controls = np.load(d / "controls.npz")
     joints = co(controls["joints"])
     weights = controls["weights"]
@@ -68,17 +70,13 @@ def install(d, head, co, vertices):
     b.ops.object.mode_set(mode="OBJECT")
     arm.display_type = "STICK"
     rig.show_in_front = True
-    for j, name in enumerate(BONES):
+    for name in BONES:
         bone = rig.pose.bones[name]
         bone.rotation_mode = "XYZ"
-        group = head.vertex_groups.new(name=name)
-        for index in np.flatnonzero(weights[:, j] > 1.0e-7):
-            group.add([int(index)], float(weights[index, j]), "REPLACE")
-    mod = head.modifiers.new("Head and neck", "ARMATURE")
-    mod.object = rig
-    mod.use_deform_preserve_volume = True
-    head.modifiers.move(len(head.modifiers) - 1, 0)
+    mod = bind(head, rig, dict(zip(BONES, weights.T)))
+    mod.name = "Head and neck"
     head.parent = rig
+    head["aw_part"] = "face"
     deltas = {
         name: co(controls[name]) for name in ["Blink_L", "Blink_R", "Smile", "UpperLip"]
     }
@@ -106,19 +104,27 @@ def install(d, head, co, vertices):
             "Cornea": "Eye.L",
             "Cornea.001": "Eye.R",
         }.get(ob.name, "Neck")
-        world = ob.matrix_world.copy()
-        ob.parent = rig
-        ob.parent_type = "BONE"
-        ob.parent_bone = target
-        bind = rig.matrix_world @ rig.pose.bones[target].matrix
-        bind.translation = rig.matrix_world @ rig.pose.bones[target].tail
-        ob.matrix_parent_inverse = bind.inverted()
-        ob.matrix_basis = world
+        attach(ob, rig, target)
+        ob["aw_part"] = "groom" if ob.type == "CURVES" else "face"
     head.active_shape_key_index = 0
     for key in list(head.data.shape_keys.key_blocks)[1:]:
         key.value = 0.0
     b.context.view_layer.update()
     return rig
+
+
+def portrait_collection(rig):
+    """Library asset without preview clothing, hidden guides, cameras or lighting."""
+    portrait = b.data.collections.new("AnimWeaver Portrait")
+    portrait["aw_portrait"] = True
+    portrait.use_fake_user = True
+    for part in (rig, *rig.children_recursive):
+        if part.hide_render or (part.users_collection and all(c.hide_render for c in part.users_collection)):
+            continue
+        if part.type == "CURVES" and "rest_guide" in part.data.attributes:
+            continue
+        portrait.objects.link(part)
+    return portrait
 
 
 def check_rest(head, expected):

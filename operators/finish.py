@@ -12,6 +12,11 @@ def finish(
     scatter=0.0,
     cells=False,
     stretch=(1, 1, 1),
+    *,
+    rest_attribute=None,
+    relief=None,
+    tint_attribute=None,
+    tint=(1, 1, 1),
 ):
     import bpy
 
@@ -29,7 +34,12 @@ def finish(
     coord = node("TexCoord", -1150, 100)
     mul = node("VectorMath", -950, 100)
     mul.operation = "MULTIPLY"
-    link(coord.outputs["Object"], mul.inputs[0])
+    if rest_attribute:
+        rest = node("Attribute", -1170, 290)
+        rest.attribute_name = rest_attribute
+        link(rest.outputs["Vector"], mul.inputs[0])
+    else:
+        link(coord.outputs["Object"], mul.inputs[0])
     mul.inputs[1].default_value = stretch
 
     def texture(freq, y, cell=False):
@@ -53,7 +63,17 @@ def finish(
         )
         elem.position = pos
         elem.color = (*c, 1)
-    link(ramp.outputs[0], bs.inputs[0])
+    if tint_attribute:
+        mask = node("Attribute", -450, 870)
+        mask.attribute_name = tint_attribute
+        mix = node("MixRGB", -100, 610)
+        mix.blend_type = "MULTIPLY"
+        link(mask.outputs["Fac"], mix.inputs[0])
+        link(ramp.outputs[0], mix.inputs[1])
+        mix.inputs[2].default_value = (*tint, 1)
+        link(mix.outputs[0], bs.inputs[0])
+    else:
+        link(ramp.outputs[0], bs.inputs[0])
     rate = node("MapRange", -285, 210)
     rate.inputs[1].default_value = 0.25
     rate.inputs[2].default_value = 0.75
@@ -65,6 +85,13 @@ def finish(
     bump.inputs["Distance"].default_value = depth
     bump.inputs["Strength"].default_value = 0.32
     link(grainmap, bump.inputs["Height"])
+    if relief:
+        frequency, amplitude = relief
+        mid = node("Bump", -465, -540)
+        mid.inputs["Distance"].default_value = amplitude
+        mid.inputs["Strength"].default_value = 0.45
+        link(texture(frequency, -560), mid.inputs["Height"])
+        link(mid.outputs[0], bump.inputs["Normal"])
     link(bump.outputs[0], bs.inputs["Normal"])
     bs.inputs["Metallic"].default_value = metal
     if scatter:

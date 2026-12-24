@@ -1,3 +1,4 @@
+import os
 import importlib.util
 import unittest
 from pathlib import Path
@@ -8,7 +9,7 @@ from operators.portrait_run.eye_pass import CURVES, assembly_fit, lid_ids
 from operators.portrait_run.surface_pass import normal_rows
 from operators.surface_edit.graph_fit import local_guard
 
-LAB = Path(__file__).resolve().parents[3] / "experiments/flame-lab"
+LAB = Path(os.environ["ANIMWEAVER_LAB"]) if "ANIMWEAVER_LAB" in os.environ else Path(__file__).resolve().parents[3] / "experiments/flame-lab"
 
 
 class SurfaceRegressions(unittest.TestCase):

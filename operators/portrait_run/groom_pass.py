@@ -6,12 +6,14 @@ from pathlib import Path
 import bpy as b
 import numpy as np
 
-here = Path(__file__).resolve().parent
-sys.path[:0] = [str(here), str(here.parents[1])]
-from portrait_groom import installed_surface, shader
-from strand_sheet import ribbon, crown_envelope
-from swept_hair import SWEEP, LOCKS, NAPE, DRAPE
-from native_rig import check_rest
+if __name__ == "__main__":
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+
+from operators.portrait_run.portrait_groom import installed_surface, shader
+from operators.portrait_relief import add_strands
+from operators.portrait_run.strand_sheet import ribbon, crown_envelope
+from operators.portrait_run.swept_hair import SWEEP, LOCKS, NAPE, DRAPE
+from operators.portrait_run.native_rig import check_rest
 
 
 def color(name, fraction, shade):
@@ -33,8 +35,6 @@ def color(name, fraction, shade):
 
 
 def install(head, camera=None):
-    from mathutils import Matrix
-
     surface = installed_surface(head)
     rng = np.random.default_rng(7822)
     m = color("Blue-black | body", 0.26, (0.012, 0.009, 0.014))
@@ -44,23 +44,7 @@ def install(head, camera=None):
     stats = {}
 
     def emit(name, x, r, mat):
-        if not np.isfinite(x).all():
-            raise ValueError("Bad hair")
-        h = b.data.hair_curves.new(name)
-        h.add_curves([x.shape[1]] * len(x))
-        h.attributes["position"].data.foreach_set(
-            "vector", np.ascontiguousarray(x, "f").ravel()
-        )
-        h.attributes.new("radius", "FLOAT", "POINT").data.foreach_set(
-            "value", np.ascontiguousarray(r, "f").ravel()
-        )
-        h.materials.append(mat)
-        h.surface = head
-        h.surface_uv_map = "FLAME"
-        ob = b.data.objects.new(name, h)
-        ob.matrix_world = Matrix.Identity(4)
-        ob.parent = head
-        group.objects.link(ob)
+        add_strands(name, x, r, mat, group, head)
         stats[name] = len(x)
 
     for sign in (-1, 1):

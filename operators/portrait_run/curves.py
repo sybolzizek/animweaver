@@ -4,6 +4,37 @@ import bpy as b
 import numpy as np
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
+from operators.portrait_relief import add_strands
+
+
+def shader(
+    label,
+    pigment,
+    roughness,
+    red=0.14,
+    *,
+    radial=0.48,
+    random_roughness=0.16,
+    random_color=0.12,
+):
+    m = b.data.materials.new(label)
+    m.use_nodes = True
+    nodes = m.node_tree.nodes
+    h = nodes.new("ShaderNodeBsdfHairPrincipled")
+    h.parametrization = "MELANIN"
+    for k, x in [
+        ("Melanin", pigment),
+        ("Melanin Redness", red),
+        ("Roughness", roughness),
+        ("Radial Roughness", radial),
+        ("Random Roughness", random_roughness),
+        ("Random Color", random_color),
+    ]:
+        if k in h.inputs:
+            h.inputs[k].default_value = x
+    h.location = (-260, 100)
+    m.node_tree.links.new(h.outputs[0], nodes["Material Output"].inputs[0])
+    return m
 
 
 def install(d, portrait, color):
@@ -19,46 +50,21 @@ def install(d, portrait, color):
     controls.hide_render = True
     controls.hide_viewport = True
 
-    def hair_shader():
-        m = b.data.materials.new("Roasted chestnut")
-        m.use_nodes = True
-        nodes = m.node_tree.nodes
-        nodes.remove(nodes["Principled BSDF"])
-        h = nodes.new("ShaderNodeBsdfHairPrincipled")
-        h.parametrization = "MELANIN"
-        for k, x in [
-            ("Melanin", 0.81),
-            ("Melanin Redness", 0.28),
-            ("Roughness", 0.35),
-            ("Radial Roughness", 0.39),
-            ("Random Color", 0.16),
-            ("Random Roughness", 0.12),
-        ]:
-            h.inputs[k].default_value = x
-        h.location = (-260, 100)
-        m.node_tree.links.new(h.outputs[0], nodes["Material Output"].inputs[0])
-        return m
-
-    m = hair_shader()
+    m = shader(
+        "Roasted chestnut",
+        0.81,
+        0.35,
+        0.28,
+        radial=0.39,
+        random_color=0.16,
+        random_roughness=0.12,
+    )
 
     def co(x):
         return (x[..., [0, 2, 1]] * [0.01, -0.01, 0.01]).astype("f")
 
     def curves(name, p, rad, c):
-        h = b.data.hair_curves.new(name)
-        h.add_curves([p.shape[1]] * len(p))
-        h.attributes["position"].data.foreach_set("vector", p.ravel())
-        attr = h.attributes.new("radius", "FLOAT", "POINT")
-        attr.data.foreach_set(
-            "value", np.broadcast_to(rad, p.shape[:2]).astype("f").ravel()
-        )
-        ob = b.data.objects.new(name, h)
-        c.objects.link(ob)
-        ob.parent = portrait
-        h.materials.append(m)
-        h.surface = portrait
-        h.surface_uv_map = "FLAME"
-        return ob
+        return add_strands(name, p, rad, m, c, portrait)
 
     # Fit the first few samples to the actual subdivided skin, excluding ear ridges.
     dg = b.context.evaluated_depsgraph_get()

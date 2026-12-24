@@ -1,12 +1,31 @@
+import { createThreeFrameSample3D } from './three-controller.mjs';
 import { inspectThreeRenderFrame3D } from './three-render-pipeline.mjs';
 function pngBlob(canvas) {
     return new Promise((resolve, reject) => canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error('Three render frame PNG encoding failed')), 'image/png'));
 }
 /** Connects a sampled ThreeShot to the actual composer output and optional PNG bytes. */
 export function createThreeRenderSession3D(options) {
+    return captureSession(options.renderer.domElement, options, sampled => options.pipeline.render(sampled.frame.delta_time));
+}
+/** A caller can draw Canvas 2D, WebGL or composited layers on the same output clock. */
+export function createCanvasSession(options) {
+    const { canvas, fps, frameCount } = options;
+    if (!Number.isFinite(fps) || fps <= 0)
+        throw new Error('Invalid canvas frame rate');
+    const shot = {
+        context: { fps, frame_count: frameCount },
+        reset: () => options.reset?.(),
+        sampleFrame(frame) {
+            if (frame >= frameCount)
+                throw new Error('Frame outside canvas timeline');
+            return { frame: createThreeFrameSample3D(frame, fps), diagnostics: [] };
+        },
+    };
+    return captureSession(canvas, { shot, pipeline: null }, sampled => options.draw(sampled.frame));
+}
+function captureSession(source, options, draw) {
     if (!Number.isInteger(options.shot.context.frame_count) || options.shot.context.frame_count < 1)
-        throw new Error('Three render session shot has an invalid frame count');
-    const source = options.renderer.domElement;
+        throw new Error('Invalid animation frame count');
     const capture = document.createElement('canvas');
     const maybeContext = capture.getContext('2d', { willReadFrequently: true });
     if (!maybeContext)
@@ -36,7 +55,9 @@ export function createThreeRenderSession3D(options) {
         const errors = sampled.diagnostics.filter(diagnostic => diagnostic.severity === 'error');
         if ((options.strict ?? true) && errors.length)
             throw new Error(`Three render frame ${frameIndex} has controller errors: ${errors.map(error => `${error.controller}/${error.code}`).join(', ')}`);
-        options.pipeline.render(sampled.frame.delta_time);
+        const drawing = draw(sampled);
+        if (drawing)
+            await drawing;
         const image = capturePixels();
         const inspection = inspectThreeRenderFrame3D(image.data, image.width, image.height);
         const png = frameOptions.png

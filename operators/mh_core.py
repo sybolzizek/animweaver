@@ -44,11 +44,13 @@ def read_core(folder, targets=()):
     return p[idx], [rev[f].tolist() for f in faces], bones, weights
 
 
-def build_core(folder, targets=()):
+def build_core(folder, targets=(), *, prepare=None):
     import bpy
     from .costume_bind import bind
 
     p, f, bones, weights = read_core(folder, targets)
+    if prepare is not None:
+        prepare(p, bones, weights)
     if (np.sum(list(weights.values()), 0) <= 0).any():
         raise ValueError("unweighted body vertices")
     ad = bpy.data.armatures.new("Skeleton")
@@ -73,3 +75,136 @@ def build_core(folder, targets=()):
     bpy.context.collection.objects.link(obj)
     bind(obj, rig, weights)
     return obj, rig
+
+
+def body_mix(
+    folder, *, muscle=0.0, weight=0.0, female=0.0, senior=0.0, ancestry="asian"
+):
+    """Interpolate MakeHuman adult macro cells, preserving helper joint displacements."""
+    if not (
+        -1 <= muscle <= 1
+        and -1 <= weight <= 1
+        and 0 <= female <= 1
+        and 0 <= senior <= 1
+    ):
+        raise ValueError("Expected signed muscle/weight and unit female/senior factors")
+
+    def axis(x):
+        return (("min", max(-x, 0)), ("average", 1 - abs(x)), ("max", max(x, 0)))
+
+    def locate(name):
+        for path in (Path(name + ".target"), Path("macrodetails") / (name + ".target")):
+            if (Path(folder) / path).is_file():
+                return str(path)
+        raise FileNotFoundError(name)
+
+    out = []
+    for sex, s in (("male", 1 - female), ("female", female)):
+        for age, a in (("young", 1 - senior), ("old", senior)):
+            if not s * a:
+                continue
+            stem = sex + "-" + age
+            out.append((locate(ancestry + "-" + stem), s * a))
+            for m, i in axis(muscle):
+                for w, j in axis(weight):
+                    if i * j and (m, w) != ("average", "average"):
+                        out.append(
+                            (
+                                locate(f"universal-{stem}-{m}muscle-{w}weight"),
+                                s * a * i * j,
+                            )
+                        )
+    return out
+
+
+def follow_segments(rig, source, frames, *, bindings=None):
+    """Transfer Rigify segment directions to separately registered MakeHuman bones.
+    Use rest-space shortest swing for bind-axis correction and retain captured twist.
+    Root translation is omitted. Ground the resulting pose separately.
+    """
+    import bpy
+    from .tissue_rig import BINDINGS, LEG_BINDINGS
+    from .blender_motion import _linear
+
+    if bindings is None:
+        bindings = {**BINDINGS, **LEG_BINDINGS}
+    pb = rig.pose.bones
+    refs = {k: source.pose.bones["DEF-" + v] for k, v in bindings.items()}
+    corrections = {}
+    for k, bone in refs.items():
+        dst = pb[k].bone
+        direction = dst.vector
+        if k.startswith(("upperarm01", "lowerarm01", "upperleg01", "lowerleg01")):
+            direction = pb[k.replace("01.", "02.")].bone.tail_local - dst.head_local
+            corrections[k] = direction.rotation_difference(
+                bone.bone.tail_local - bone.bone.head_local
+            )
+    prev = {}
+    for f in frames:
+        bpy.context.scene.frame_set(f)
+        deltas = {}
+        for bone in sorted(pb, key=lambda x: len(x.parent_recursive)):
+            key = bone.name
+            parent = deltas[bone.parent.name] if bone.parent else None
+            if key not in refs:
+                deltas[key] = parent
+                continue
+            ref = refs[key]
+            q = (ref.matrix @ ref.bone.matrix_local.inverted()).to_quaternion()
+            if key in corrections:
+                q = q @ corrections[key]
+            deltas[key] = q
+            local = bone.bone.matrix_local.to_quaternion()
+            v = local.inverted() @ (parent.inverted() @ q if parent else q) @ local
+            if key in prev and prev[key].dot(v) < 0:
+                v.negate()
+            prev[key] = v.copy()
+            bone.rotation_mode = "QUATERNION"
+            bone.rotation_quaternion = v
+            bone.keyframe_insert("rotation_quaternion", frame=f)
+    _linear(rig.animation_data.action)
+
+
+def bake_task(mesh, rig, take):
+    """Apply a registered body task. Preserve bone hierarchy and bind weights."""
+    from mathutils import Quaternion, Vector
+    from .blender_motion import _linear
+
+    n = len(take["move"])
+    base = np.array([v.co[:] for v in mesh.data.vertices])
+    mesh.shape_key_add(name="Basis")
+    closures = (
+        [("Hand closure" + side, take["grip" + side], take.get("curl" + side, take["close" + side]))
+         for side in (".L", ".R")]
+        if "close.L" in take else [("Hand closure", take["grip"], take["close"])]
+    )
+    for name, field, values in [
+        ("Regional mass", take["region"], None),
+        *closures,
+        ("Follow", take["soft"][:, None] * [0, 0, 1], take["lag"]),
+    ]:
+        key = mesh.shape_key_add(name=name, from_mix=False)
+        key.data.foreach_set("co", np.ascontiguousarray(base + field, "f").ravel())
+        key.slider_min = -1
+        if values is None:
+            key.value = 1
+        else:
+            for f, x in enumerate(values, 1):
+                key.value = x
+                key.keyframe_insert("value", frame=f)
+    for k in take:
+        if k not in rig.pose.bones:
+            continue
+        pb = rig.pose.bones[k]
+        q = pb.bone.matrix_local.to_quaternion()
+        inv = q.inverted()
+        pb.rotation_mode = "QUATERNION"
+        for i, v in enumerate(take[k]):
+            pb.rotation_quaternion = inv @ Quaternion(v) @ q
+            pb.keyframe_insert("rotation_quaternion", frame=i + 1)
+            if k == "root":
+                pb.location = inv @ Vector(take["move"][i])
+                pb.keyframe_insert("location", frame=i + 1)
+    for obj in [rig, mesh.data.shape_keys]:
+        _linear(obj.animation_data.action)
+    return n

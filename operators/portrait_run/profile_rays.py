@@ -6,6 +6,54 @@ from scipy.ndimage import gaussian_filter1d
 from operators.surface_edit.profile_features import ProfileFeatures, profile_rows
 
 
+def calibrate_profile(profile, rgb, landmarks, probability=None):
+    """Share the atlas nose origin with the initial fit and discard non-skin rays.
+
+    Profile's legacy outermost scan can be a lapel, neighbour or stray lock.
+    Never extrapolate across such a gap in the initial camera solve.
+    """
+    if landmarks[1, 0] > landmarks[152, 0]:
+        rgb = rgb[:, ::-1]
+        if probability is not None:
+            probability = probability[:, ::-1]
+    mid = landmarks[[468, 473], 1].mean()
+    scale = 108.0 / (landmarks[152, 1] - mid)
+    bg = np.median(rgb[:, : max(4, rgb.shape[1] // 24)], axis=1)
+    mask = np.linalg.norm(rgb.astype(float) - bg[:, None, :], axis=2) > 32
+    runs = np.logical_and.reduce([mask[:, i : i + rgb.shape[1] - 5] for i in range(6)])
+    x = runs.argmax(1)
+    rows = np.arange(len(x))
+    h = 22 + (mid - rows) * scale
+    near = (x > 5) & (abs(rows - landmarks[1, 1]) < 18)
+    if not near.any():
+        raise ValueError("No visible profile nose origin")
+    tip = int(x[near].min())
+    valid = (x > 5) & (h > -83) & (h < 70)
+    if not valid.any():
+        raise ValueError("No profile samples")
+    outer = int(x[valid].min())
+    depth = 75.0 + (tip - x) * scale
+    valid &= (depth > 9) & (depth < 82)
+    if probability is not None:
+        inside = [
+            probability[
+                rows, np.minimum(x + max(1, round(d / scale)), rgb.shape[1] - 1)
+            ]
+            for d in (2, 4, 6)
+        ]
+        valid &= np.median(inside, axis=0) > 0.45
+    grid = profile.y.copy()
+    y = mid + (22 - grid) / scale
+    ok = np.interp(y, rows, valid.astype(float), left=0, right=0) > 0.99
+    if ok.sum() < 36 or np.ptp(grid[ok]) < 86:
+        raise ValueError("Not enough independent profile rows")
+    profile.y = grid[ok]
+    profile.depth = np.interp(y[ok], rows, depth)
+    return dict(
+        origin_px=tip, previous_outer_px=outer, kept=int(ok.sum()), total=len(ok)
+    )
+
+
 def outer_crossings(points, edges, levels):
     """Intersect projected edges with scan lines and keep the nearest hit."""
     a, b = points[edges].transpose(1, 0, 2)

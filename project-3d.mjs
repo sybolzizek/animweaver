@@ -158,7 +158,12 @@ export function assertProject3D(project) {
         for (const clip of clips.values()) {
             if (!instances.has(clip.instance))
                 throw new Error(`Project3D shot ${shot.key} clip ${clip.key} references missing instance ${clip.instance}`);
-            nonEmpty(clip.clip, `Project3D shot ${shot.key} clip ${clip.key} source`);
+            if (typeof clip.clip === 'number') {
+                if (!Number.isSafeInteger(clip.clip) || clip.clip < 0)
+                    throw new Error(`Project3D shot ${shot.key} clip ${clip.key} source index must be a non-negative integer`);
+            }
+            else
+                nonEmpty(clip.clip, `Project3D shot ${shot.key} clip ${clip.key} source`);
             assertMotionEditing3D(clip, `Project3D shot ${shot.key} clip ${clip.key}`);
             if (clip.time_map && (clip.time_scale != null || clip.loop != null || clip.repetitions != null || clip.clamp_when_finished != null))
                 throw new Error(`Clip ${clip.key} chooses time_map or time_scale`);

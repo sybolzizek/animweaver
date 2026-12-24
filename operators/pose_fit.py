@@ -3,13 +3,14 @@
 import numpy as np
 
 
-def pose_delta(rig, name, rotation, frame):
-    """Quaternion expressed in armature rest axes, applied after ancestors."""
+def pose_delta(rig, name, rotation, frame=None):
+    """Apply a rest-axis rotation after ancestors. Omit frame for a static fit."""
     pb = rig.pose.bones[name]
     basis = pb.bone.matrix_local.to_quaternion()
     pb.rotation_mode = "QUATERNION"
     pb.rotation_quaternion = basis.inverted() @ rotation @ basis
-    pb.keyframe_insert(data_path="rotation_quaternion", frame=frame)
+    if frame is not None:
+        pb.keyframe_insert(data_path="rotation_quaternion", frame=frame)
 
 
 def bulge(

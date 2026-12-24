@@ -2,7 +2,31 @@ import { createThreeMotionSequence3D } from './three-motion.mjs';
 import { AnimationMixer, Group, } from 'three';
 import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
 import { assertProject3D, } from './project-3d.mjs';
-import { createThreeSpatialIndex3D, disposeThreeAsset3D, indexThreeObject3D, parseThreeGltf3D, } from './three-runtime.mjs';
+import { resolveAssetClip3D, createThreeSpatialIndex3D, disposeThreeAsset3D, indexThreeObject3D, parseThreeGltf3D, } from './three-runtime.mjs';
+/** GLTFLoader targets unnamed nodes by UUID. Only copy clips with changed bindings. */
+export function bindThreeInstanceClip3D(instance, clip) {
+    let bound = clip;
+    clip.tracks.forEach((track, index) => {
+        const name = instance.bind_track(track.name);
+        if (name === track.name)
+            return;
+        if (bound === clip)
+            bound = clip.clone();
+        bound.tracks[index].name = name;
+    });
+    return bound;
+}
+/** Browser handoff of the edited asset, excluding the studio and other instances.
+ * Native clips use asset-local bindings. Pass baked clips for authored motion. */
+export async function exportThreeInstanceGLB3D(instance, clips = instance.source.animations) {
+    const { GLTFExporter } = await import('three/addons/exporters/GLTFExporter.js');
+    const result = await new GLTFExporter().parseAsync(instance.asset_root, {
+        binary: true, onlyVisible: false, animations: clips.map(clip => bindThreeInstanceClip3D(instance, clip)),
+    });
+    if (!(result instanceof ArrayBuffer))
+        throw new Error('Expected binary glTF');
+    return result;
+}
 function byteHex(bytes) {
     return Array.from(bytes, byte => byte.toString(16).padStart(2, '0')).join('');
 }
@@ -20,8 +44,12 @@ function applyTransform(object, declaration) {
         object.scale.fromArray(transform.scale);
     object.visible = declaration.visible ?? true;
 }
-function markInstance(root, instanceKey) {
+function markInstance(root, instanceKey, asset) {
+    const uuids = new Map();
     root.traverse(object => {
+        const source = asset.node_by_key.get(object.userData.animweaver?.node_key);
+        if (source && !source.object.name)
+            uuids.set(source.object.uuid, object.uuid);
         const sourceKey = object.userData.animweaver?.source_node_key ?? object.userData.animweaver?.node_key;
         object.userData.animweaver = {
             ...(object.userData.animweaver ?? {}),
@@ -30,6 +58,11 @@ function markInstance(root, instanceKey) {
             source_node_key: `instance:${encodeURIComponent(instanceKey)}/${sourceKey ?? object.uuid}`,
         };
     });
+    return (name) => {
+        const dot = name.indexOf('.');
+        const uuid = uuids.get(name.slice(0, dot));
+        return uuid ? uuid + name.slice(dot) : name;
+    };
 }
 function sourceNode(root, nodeKey) {
     let match = null;
@@ -38,15 +71,6 @@ function sourceNode(root, nodeKey) {
             match = object;
     });
     return match;
-}
-function clipFor(source, key) {
-    const byName = source.animations.find(clip => clip.name === key);
-    if (byName)
-        return byName;
-    const index = Number(key);
-    if (Number.isInteger(index) && index >= 0 && index < source.animations.length)
-        return source.animations[index];
-    throw new Error(`Project animation clip ${key} does not exist`);
 }
 /** Opens a Project3D without translating glTF resources into an AnimWeaver geometry model. */
 export async function openThreeProject3D(project, source, options = {}) {
@@ -80,19 +104,31 @@ export async function openThreeProject3D(project, source, options = {}) {
     for (const declaration of project.instances) {
         const asset = assets.get(declaration.asset);
         const assetRoot = cloneSkeleton(asset.root);
-        markInstance(assetRoot, declaration.key);
+        const bindTrack = markInstance(assetRoot, declaration.key, asset);
         const root = new Group();
         root.name = declaration.key;
         root.userData.animweaver = { instance_key: declaration.key, asset_node_key: null };
         root.add(assetRoot);
         applyTransform(root, declaration);
+        // Blender extras live on the parent when glTF splits a multi-material mesh.
+        const parts = new Map();
+        assetRoot.traverse(object => {
+            const role = object.userData.aw_part;
+            if (typeof role !== 'string' || !role)
+                return;
+            if (!parts.has(role))
+                parts.set(role, []);
+            parts.get(role).push(object);
+        });
         const instance = {
+            parts,
             declaration,
             source: asset,
             asset_root: assetRoot,
             root,
             mixer: new AnimationMixer(assetRoot),
             source_node: key => sourceNode(assetRoot, key),
+            bind_track: bindTrack,
         };
         instances.set(declaration.key, instance);
     }
@@ -136,7 +172,8 @@ export async function openThreeProject3D(project, source, options = {}) {
         try {
             for (const instance of instances.values()) {
                 const segments = (shot.clips ?? []).filter(c => c.instance === instance.declaration.key)
-                    .map(c => ({ ...c, clip: clipFor(instance.source, c.clip) }));
+                    .map(c => ({ ...c, tracks: c.tracks?.map(instance.bind_track),
+                    clip: bindThreeInstanceClip3D(instance, resolveAssetClip3D(instance.source, c.clip)) }));
                 const sequence = createThreeMotionSequence3D(instance.asset_root, segments, { mixer: instance.mixer });
                 motionSequences.push(sequence);
                 for (const [key, action] of sequence.actions)
