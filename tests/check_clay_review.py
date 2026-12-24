@@ -30,15 +30,20 @@ def check():
     actor = link("Actor", mesh, scene.collection)
     wall = link("Prop", mesh, stage)
     clayless = link("No slots", bpy.data.meshes.new("Unpainted"), scene.collection)
+    head = link("Deformed", bpy.data.meshes.new("Face"), scene.collection)
     mesh.materials.append(bpy.data.materials.new("Skin"))
     mesh.materials.append(bpy.data.materials.new("Corneal film"))
     source = mesh.materials[0]
+    head.data.materials.append(source)
+    head.data.materials.append(mesh.materials[1])
     key = link("Key", bpy.data.lights.new("Test", "AREA"), scene.collection)
-    isolation(scene, [actor, clayless], keep=("Corneal",))
+    isolation(scene, [actor, clayless, head], keep=("Corneal",))
     assert wall.hide_render and key.hide_render and not actor.hide_render
     assert wall.material_slots[0].material == source
     assert actor.material_slots[0].material != source
     assert actor.material_slots[1].material == mesh.materials[1]
+    assert head.data.materials[0] == actor.material_slots[0].material
+    assert head.data.materials[1] == mesh.materials[1]
     assert clayless.material_slots[0].material == actor.material_slots[0].material
     view_layer = scene.view_layers[0]
     for i, (x, y, side) in enumerate(

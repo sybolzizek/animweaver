@@ -16,7 +16,8 @@ def _matte(name, rgb, roughness, specular):
 
 
 def _replace(obj, mat, retain=()):
-    # A stage object and an actor may share a linked mesh. Use per-object slots.
+    # Keep a single-user data slot neutral even when a deformer reads the mesh
+    # directly. Linked meshes need per-instance overrides to protect other users.
     if not obj.material_slots:
         if obj.data.users > 1:
             obj.data = obj.data.copy()
@@ -26,7 +27,8 @@ def _replace(obj, mat, retain=()):
     for slot in obj.material_slots:
         if slot.name.startswith(retain):
             continue
-        slot.link = "OBJECT"
+        if obj.data.users > 1 or obj.data.library:
+            slot.link = "OBJECT"
         slot.material = mat
         count += 1
     return count
