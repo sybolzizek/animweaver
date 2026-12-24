@@ -118,6 +118,17 @@ export function recordSeams(report,seams,{time,frame,audit=false}){
   }
 }
 
+// Keep in sync with render_io.video_frames. Resolve boundary rounding using the
+// same sample time as renderFrames, including the source offset.
+export function videoFrames(duration,fps,start=0){
+  if(!Number.isInteger(fps)||fps<1||fps>120)throw Error('Video fps must be an integer from 1 to 120');
+  if(!Number.isFinite(duration)||!Number.isFinite(start)||start<0||start>=duration)
+    throw Error('Video start must be within a finite scene duration');
+  const whole=Math.floor((duration-start)*fps);
+  if(!Number.isSafeInteger(whole))throw Error("Video frame count exceeds the browser's integer range");
+  return whole+Number(start+whole/fps<duration);
+}
+
 export async function renderFrames(browser,bundle,out,{frames,fps,start=0,offset=0,film=false,opaque=true,backend}){
   const page=await openScenePage(browser,bundle,backend);
   const report=new Map();

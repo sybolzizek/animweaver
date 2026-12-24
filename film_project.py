@@ -10,6 +10,8 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, FiniteFloat, model_validator
 
+import render_io
+
 
 MATERIAL_ID = re.compile(r"[0-9a-f]{24}")
 Key = Annotated[str, Field(pattern=r"^[A-Za-z][A-Za-z0-9_-]{0,47}$")]
@@ -102,13 +104,12 @@ def register_audio(work, name: str) -> dict:
 
 
 def _frames_for(scene: dict, shot: FilmShot, fps: int) -> int:
-    available = float(scene["duration"]) - float(shot.source_start)
-    if available <= 0:
+    duration = float(scene["duration"])
+    if not 0 <= shot.source_start < duration:
         raise ValueError(f"Shot {shot.key} starts outside scene {shot.scene}")
-    frames = shot.frames
-    if frames is None:
-        frames = max(1, math.ceil(available * fps - 1e-9))
-    if frames / fps > available + 1e-9:
+    available = render_io.video_frames(duration, fps, shot.source_start)
+    frames = available if shot.frames is None else shot.frames
+    if frames > available:
         raise ValueError(
             f"Shot {shot.key} requests {frames} frames beyond scene {shot.scene}"
         )
@@ -168,7 +169,10 @@ def build(work, recipe: FilmRecipe, previous: str | None = None) -> dict:
             "scene": authored.scene,
             "source_start": float(authored.source_start),
             "backend": authored.backend,
-            "source_end": float(authored.source_start) + frames / recipe.fps,
+            # A partial final interval still occupies one complete output frame.
+            "source_end": min(
+                float(scene["duration"]), authored.source_start + frames / recipe.fps
+            ),
             "start_frame": cursor,
             "frames": frames,
         }
@@ -306,4 +310,10 @@ def revise(
 def inspect(work, project: dict) -> dict:
     if project.get("kind") != "film_project":
         raise ValueError("Select an editable film project")
-    return json.loads(work.path(project["files"]["film.json"]).read_text("utf-8"))
+    film = json.loads(work.path(project["files"]["film.json"]).read_text("utf-8"))
+    for field in ("width", "height", "fps", "frames", "duration", "shots"):
+        if field not in project or film.get(field) != project[field]:
+            raise ValueError(
+                f"Film field '{field}' differs between film.json and its record"
+            )
+    return film

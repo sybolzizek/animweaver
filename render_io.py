@@ -1,12 +1,38 @@
 """Shared frame encoding, publication and detached workers for shots and films."""
 
 import json
+import math
 import os
 import shutil
 import subprocess
 import sys
 from pathlib import Path
 from threading import Thread
+
+
+def video_frames(duration: float, fps: int, start: float = 0) -> int:
+    """Count sample times start + i / fps in [start, duration), as in cutout-host."""
+    if type(fps) is not int or not 1 <= fps <= 120:
+        raise ValueError("Video fps must be an integer from 1 to 120")
+    if not 0 <= start < duration or not math.isfinite(duration):
+        raise ValueError("Video start must be within a finite scene duration")
+    # The product can round to either side of an integer. Test the candidate
+    # sample with the exact expression used by the renderer, without an epsilon.
+    span = (duration - start) * fps
+    if span > 2**53 - 1:
+        raise ValueError("Video frame count exceeds the browser's integer range")
+    whole = math.floor(span)
+    return whole + int(start + whole / fps < duration)
+
+
+def scene_path(work, scene):
+    """Ensure the browser reads the same source bounds as the film compiler."""
+    path = work.path(scene["files"]["scene.json"])
+    spec = json.loads(path.read_text("utf-8"))
+    for field in ("duration", "width", "height"):
+        if field not in scene or spec.get(field) != scene[field]:
+            raise ValueError(f"Scene {field} differs between scene.json and its record")
+    return path
 
 
 def run(args):

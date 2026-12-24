@@ -46,7 +46,7 @@ def render(work, scene, output, time, fps, backend="auto"):
         )
 
     script = Path(__file__).with_name("render-cutout.mjs")
-    spec = work.path(scene["files"]["scene.json"])
+    spec = render_io.scene_path(work, scene)
     with TemporaryDirectory(dir=path.parent, prefix=".cutout-render-") as tmp:
         directory = Path(tmp)
         stats = json.loads(

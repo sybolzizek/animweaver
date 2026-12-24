@@ -65,7 +65,8 @@ MediaPipe 或 OpenPose 已经给出人体关键点时，先用 `register_pose_re
 - 给脚步、挥击、接触、停顿和环境变化登记帧事件。事件用于声音和审查，不替代画面关键帧。
 - `inspect_film_timeline` 中的 off-beat 是证据而不是错误；有意的抢拍可以保留，意外偏移应改镜头帧数。
 - 全片导出前仍要分别运行场景审计。影片渲染会再次拒绝透明帧并汇总接缝，但不会自动修复镜头内容。
-- 当前影片渲染使用 Canvas2D，不接受 `scene` 图层。含可编辑子场景的镜头先用 Three 后端独立验证和导出；在影片级后端选择实现前，不要把它当成已支持的整片路径，也不要手工拍平后冒充可编辑工程。
+- 影片可逐镜头指定 `backend`。默认 `auto` 对含可编辑子场景的镜头使用 Three，其余使用 Canvas2D。含子场景的镜头不能强制使用 `canvas2d`。
+- 视频按 `source_start + i / fps` 采样，采样时间必须小于场景时长。省略 `frames` 时取完剩余采样点。例如 1.1 秒的场景从零开始按 24 fps 导出 27 帧，最后一次采样在 26/24 秒，`source_end` 为 1.1 秒，成片时长为 27/24 秒。
 - 使用音轨时先 `register_audio`，让工程和 `.animweaver` 包引用音频快照。换音轨通过 `revise_film_project` 生成新版本，不覆盖旧素材。
 
 交接整片时使用 `export_animweaver_project` 和 `import_animweaver_project`。导入结果中的 `project.id` 才是可继续修订和渲染的根；各场景、动作参考、图片和音频会随依赖闭包一起校验和安装。

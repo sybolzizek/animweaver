@@ -8,6 +8,7 @@ import shutil
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
+import film_project
 import render_io
 
 
@@ -33,7 +34,7 @@ def render(work, project: dict, output: str) -> dict:
     if not ffmpeg:
         raise ValueError("Film export requires FFmpeg or REFERENCE_FFMPEG")
 
-    film = json.loads(work.path(project["files"]["film.json"]).read_text("utf-8"))
+    film = film_project.inspect(work, project)
     shots = []
     for shot in film["shots"]:
         scene = work.load(shot["scene"])
@@ -42,7 +43,7 @@ def render(work, project: dict, output: str) -> dict:
         shots.append(
             {
                 **shot,
-                "spec_file": str(work.path(scene["files"]["scene.json"])),
+                "spec_file": str(render_io.scene_path(work, scene)),
             }
         )
     audio = work.load(film["audio"]) if film.get("audio") else None

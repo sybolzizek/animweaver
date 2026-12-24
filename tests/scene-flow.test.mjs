@@ -5,12 +5,24 @@ import {mkdir,mkdtemp,readFile,rm,writeFile} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {renderProduction} from '../production-host.mjs';
-import {sceneBundle,recordSeams} from '../cutout-host.mjs';
+import {sceneBundle,recordSeams,videoFrames} from '../cutout-host.mjs';
 
 const run=(file,...args)=>JSON.parse(execFileSync(process.execPath,[join(import.meta.dirname,'..',file),...args],{encoding:'utf8',timeout:45000}));
 const pixels=file=>execFileSync('ffmpeg',['-v','error','-i',file,'-pix_fmt','rgba','-f','rawvideo','pipe:1']);
 const base={schema:1,width:48,height:48,duration:1,groups:[],layers:[],background:'bg.png',seams:[]};
 const id='a'.repeat(24);
+
+test('video samples include the last partial interval and exclude the scene endpoint',()=>{
+  for(const [duration,fps,start,frames] of [
+    [1.1,24,0,27], [1.1,24,0.1,24], [1.1,24,1.09,1],
+    [0.28,25,0,7], [1.000000000001,24,0,25],
+  ]){
+    assert.equal(videoFrames(duration,fps,start),frames);
+    assert.ok(start+(frames-1)/fps<duration);
+    assert.ok(start+frames/fps>=duration);
+    assert.throws(()=>videoFrames(duration,fps,duration),/start/);
+  }
+});
 
 test('nested local time survives single shot, film, audit and editable production',async t=>{
   const dir=await mkdtemp(join(tmpdir(),'aw-flow-'));

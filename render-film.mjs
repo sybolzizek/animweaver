@@ -1,5 +1,5 @@
 import {readFile} from 'node:fs/promises';
-import {launchBrowser,sceneBundle,renderFrames} from './cutout-host.mjs';
+import {launchBrowser,sceneBundle,renderFrames,videoFrames} from './cutout-host.mjs';
 
 const [jobFile,out]=process.argv.slice(2);
 const job = JSON.parse(await readFile(jobFile, 'utf8'));
@@ -21,7 +21,8 @@ try{
     if(spec.width!==job.width||spec.height!==job.height)
       throw Error(`Shot ${shot.key} canvas differs from its film`);
     const start=shot.source_start;
-    if(!Number.isFinite(start)||start<0||start+shot.frames/job.fps>spec.duration+1e-9)
+    if(!Number.isFinite(start)||start<0||start>=spec.duration||
+       shot.frames>videoFrames(spec.duration,job.fps,start))
       throw Error(`Shot ${shot.key} source range is invalid`);
     const seam_report=await renderFrames(browser,bundle,out,{
       frames:shot.frames,fps:job.fps,start,offset,film:true,backend:shot.backend,
