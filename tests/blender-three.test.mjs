@@ -5,11 +5,11 @@ import {mkdtemp, readFile, writeFile, rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {Vector3} from 'three';
-import {parseThreeGltf3D,createThreeRuntime3D,disposeThreeAsset3D} from '../three-runtime.mjs';
+import {parseThreeGltf3D,createThreeRuntime3D,disposeThreeAsset3D} from '../runtime/three-runtime.mjs';
 
-import {stageProductionAsset} from '../production-assets.mjs';
-import {serveProduction} from '../production-host.mjs';
-import {launchBrowser} from '../cutout-host.mjs';
+import {stageProductionAsset} from '../runtime/production-assets.mjs';
+import {serveProduction} from '../runtime/production-host.mjs';
+import {launchBrowser} from '../runtime/cutout-host.mjs';
 
 const blender=process.env.ANIMWEAVER_BLENDER;
 test('Blender FK, cloth, baked GLB and Three agree at every sample', {skip:!blender},async t=>{

@@ -23,7 +23,9 @@ ROOT = Path(os.environ.get("ANIMWEAVER_TEST_ROOT", Path(__file__).resolve().pare
 
 class RuntimeTest(unittest.TestCase):
     def test_setup_keeps_explicit_paths_after_client_changes_directory(self):
-        spec = spec_from_file_location("install_mcp", ROOT / "install_mcp.py")
+        spec = spec_from_file_location(
+            "install_mcp", ROOT / "runtime" / "install_mcp.py"
+        )
         installer = module_from_spec(spec)
         spec.loader.exec_module(installer)
         with tempfile.TemporaryDirectory() as folder, chdir(folder):
@@ -53,6 +55,7 @@ class RuntimeTest(unittest.TestCase):
             install.assert_called_once()
             entry = json.loads(stdout.getvalue())["mcpServers"]["reference-materials"]
             self.assertEqual(entry["command"], str(python.absolute()))
+            self.assertEqual(entry["args"][0], str(ROOT.resolve() / "server.py"))
             for key in ("ANIMWEAVER_CONFIG", "ANIMWEAVER_PYTHON", "AW_MOGE"):
                 self.assertEqual(entry["env"][key], str(Path(env[key]).absolute()))
 
@@ -265,6 +268,10 @@ class EntryTest(unittest.IsolatedAsyncioTestCase):
                     ]
                 )
                 self.assertEqual(json.loads(index.content[0].text), json.loads(cli))
+                report = await client.call_tool("inspect_animweaver_kernel", {})
+                for module in json.loads(report.content[0].text)["modules"]:
+                    for path in module["module"].split(" + "):
+                        self.assertTrue((ROOT / path).is_file(), path)
                 declared = {"animation_tools"}
                 resources = set()
                 for key in json.loads(cli)["areas"]:
@@ -275,10 +282,11 @@ class EntryTest(unittest.IsolatedAsyncioTestCase):
                     for path in route["guides"] + route["modules"]:
                         self.assertTrue((ROOT / path).exists(), path)
                 self.assertEqual(names, declared)
-                self.assertEqual(
-                    resources,
-                    {str(r.uri) for r in (await client.list_resources()).resources},
-                )
+                published = (await client.list_resources()).resources
+                self.assertEqual(resources, {str(r.uri) for r in published})
+                for resource in published:
+                    result = await client.read_resource(resource.uri)
+                    self.assertTrue(result.contents[0].text.strip(), str(resource.uri))
                 response = await client.call_tool("init_animation", {"output": "场景"})
                 self.assertFalse(response.isError, str(response.content))
                 entry = json.loads(response.content[0].text)["entry"]

@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as T from 'three';
-import {createCameraRigController3D,createWeightedTarget3D,createTemporalPositionSampler3D} from '../three-camera-ops.mjs';
-import {createScalarCurve3D} from '../three-curves.mjs';
+import {createCameraRigController3D,createWeightedTarget3D,createTemporalPositionSampler3D} from '../runtime/three-camera-ops.mjs';
+import {createScalarCurve3D} from '../runtime/three-curves.mjs';
 const near=(a,b,e=1e-6)=>assert.ok(Math.abs(a-b)<e,`${a} != ${b}`);
 const frame=time=>({time,frame:Math.round(time*30),fps:30,delta_time:1/30});
 

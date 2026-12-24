@@ -9,11 +9,11 @@
       "animweaver init artwork.svg --out shot"
     ],
     "guides": [
-      "PRODUCTION-GUIDE.md"
+      "docs/PRODUCTION-GUIDE.md"
     ],
     "modules": [
       "templates/canvas-production/production.mjs",
-      "three-render-session.mjs"
+      "runtime/three-render-session.mjs"
     ],
     "input": "空工程或一张图片",
     "output": "production.mjs 的绝对时间绘制回调",
@@ -31,7 +31,7 @@
       "input": "空工程或一张图片",
       "output": "production.mjs 的绝对时间绘制回调",
       "limit": "需要编写绘制与时间采样逻辑。",
-      "guide": "PRODUCTION-GUIDE.md"
+      "guide": "docs/PRODUCTION-GUIDE.md"
     }
   },
   "layers": {
@@ -41,16 +41,16 @@
       "animweaver init path/to/scene.json --out shot"
     ],
     "guides": [
-      "AGENT-GUIDE.md",
-      "PRODUCTION-GUIDE.md"
+      "docs/AGENT-GUIDE.md",
+      "docs/PRODUCTION-GUIDE.md"
     ],
     "modules": [
-      "cutout-layer.mjs",
-      "cutout-host.mjs",
-      "cutout-scene.mjs",
-      "cutout-mesh.mjs",
-      "cutout-seams.mjs",
-      "cutout-shadows.mjs"
+      "runtime/cutout-layer.mjs",
+      "runtime/cutout-host.mjs",
+      "runtime/cutout-scene.mjs",
+      "runtime/cutout-mesh.mjs",
+      "runtime/cutout-seams.mjs",
+      "runtime/cutout-shadows.mjs"
     ],
     "mcp": [
       "init_animation",
@@ -97,7 +97,7 @@
       "input": "已保存的 scene.json",
       "output": "带遮挡和变形的可采样图层工程",
       "limit": "已有分层场景可直接装入，单图需先拆层。",
-      "guide": "AGENT-GUIDE.md"
+      "guide": "docs/AGENT-GUIDE.md"
     }
   },
   "scene": {
@@ -108,15 +108,15 @@
       "animweaver inspect actor.glb"
     ],
     "guides": [
-      "PRODUCTION-GUIDE.md",
-      "KERNEL-GUIDE.md"
+      "docs/PRODUCTION-GUIDE.md",
+      "docs/KERNEL-GUIDE.md"
     ],
     "modules": [
-      "project-3d.mjs",
-      "three-runtime.mjs",
-      "three-project-runtime.mjs",
-      "three-asset-pipeline.mjs",
-      "three-refs.mjs",
+      "runtime/project-3d.mjs",
+      "runtime/three-runtime.mjs",
+      "runtime/three-project-runtime.mjs",
+      "runtime/three-asset-pipeline.mjs",
+      "runtime/three-refs.mjs",
       "operators/project-assets.mjs",
       "operators/asset-repack.mjs",
       "operators/assembly.mjs",
@@ -152,7 +152,7 @@
       "input": "GLB 或 glTF，含本地依赖",
       "output": "asset-info.json、project3d.json 和可编辑镜头",
       "limit": "只装入已有资产，不生成缺失的模型、骨架或动作。",
-      "guide": "PRODUCTION-GUIDE.md"
+      "guide": "docs/PRODUCTION-GUIDE.md"
     }
   },
   "geometry": {
@@ -619,10 +619,10 @@
       "operators/HAND_REACH.md"
     ],
     "modules": [
-      "three-controller.mjs",
-      "three-motion.mjs",
-      "three-rig-ops.mjs",
-      "three-surface-anchor.mjs",
+      "runtime/three-controller.mjs",
+      "runtime/three-motion.mjs",
+      "runtime/three-rig-ops.mjs",
+      "runtime/three-surface-anchor.mjs",
       "operators/rig-retarget.mjs",
       "operators/morph-controls.mjs",
       "operators/full_body.py",
@@ -708,13 +708,13 @@
       "animweaver preview shot/production.mjs"
     ],
     "guides": [
-      "KERNEL-GUIDE.md",
+      "docs/KERNEL-GUIDE.md",
       "operators/SPACE.md",
       "operators/WEAR.md"
     ],
     "modules": [
-      "three-material-ops.mjs",
-      "three-render-pipeline.mjs",
+      "runtime/three-material-ops.mjs",
+      "runtime/three-render-pipeline.mjs",
       "operators/studio.mjs",
       "operators/surface_fields.py",
       "operators/surface_transport.py",
@@ -760,7 +760,7 @@
       "input": "相同空间下的顶点和三角形索引",
       "output": "曲率、法线、脊线和凹谷，可用 surface_fields.publish 发布到等拓扑网格",
       "limit": "此例分析几何场，不能恢复被遮挡的材质。",
-      "guide": "KERNEL-GUIDE.md"
+      "guide": "docs/KERNEL-GUIDE.md"
     }
   },
   "camera": {
@@ -769,15 +769,15 @@
       "animweaver preview shot/production.mjs"
     ],
     "guides": [
-      "KERNEL-GUIDE.md",
-      "PRODUCTION-GUIDE.md"
+      "docs/KERNEL-GUIDE.md",
+      "docs/PRODUCTION-GUIDE.md"
     ],
     "modules": [
-      "three-camera-ops.mjs",
-      "three-curves.mjs",
-      "three-trajectory.mjs",
-      "three-shot.mjs",
-      "three-shot-inspector.mjs",
+      "runtime/three-camera-ops.mjs",
+      "runtime/three-curves.mjs",
+      "runtime/three-trajectory.mjs",
+      "runtime/three-shot.mjs",
+      "runtime/three-shot-inspector.mjs",
       "operators/ensemble_orbit.py",
       "operators/gesture_window.py",
       "operators/screen_performance.py",
@@ -798,7 +798,7 @@
       "input": "已编排运镜的 production.mjs",
       "output": "镜头预览",
       "limit": "预览已有镜头。Blender 绕镜调用 ensemble_orbit.orbit。",
-      "guide": "KERNEL-GUIDE.md"
+      "guide": "docs/KERNEL-GUIDE.md"
     }
   },
   "blender": {
@@ -809,7 +809,7 @@
       "animweaver inspect body.blend"
     ],
     "guides": [
-      "BLENDER-INTEGRATION.md",
+      "docs/BLENDER-INTEGRATION.md",
       "operators/BLENDER-MOTION.md"
     ],
     "modules": [
@@ -817,7 +817,7 @@
       "operators/body_bind.py",
       "operators/native_drape.py",
       "operators/character_io.py",
-      "authoring-runtime.mjs",
+      "runtime/authoring-runtime.mjs",
       "operators/rigid_snapshot.py",
       "operators/relief_blender.py",
       "operators/rebind_take.py",
@@ -847,7 +847,7 @@
       "input": "自备 Blender Python 脚本与资产",
       "output": "由脚本指定的工程或渲染",
       "limit": "需要可用的 Blender。先确认工程对象和骨骼名称。",
-      "guide": "BLENDER-INTEGRATION.md"
+      "guide": "docs/BLENDER-INTEGRATION.md"
     }
   },
   "delivery": {
@@ -857,18 +857,18 @@
       "animweaver render shot/production.mjs --out output --video"
     ],
     "guides": [
-      "PRODUCTION-GUIDE.md",
-      "AGENT-GUIDE.md",
+      "docs/PRODUCTION-GUIDE.md",
+      "docs/AGENT-GUIDE.md",
       "operators/ASSEMBLY.md"
     ],
     "modules": [
-      "production-host.mjs",
-      "render-film.mjs",
-      "render_io.py",
-      "film_export.py",
+      "runtime/production-host.mjs",
+      "runtime/render-film.mjs",
+      "runtime/render_io.py",
+      "runtime/film_export.py",
       "operators/dual_master.py",
-      "scene_export.py",
-      "three-render-session.mjs",
+      "runtime/scene_export.py",
+      "runtime/three-render-session.mjs",
       "operators/shot_bridge.py",
       "operators/fiber_composite.py",
       "operators/pose_compare.py",
@@ -905,7 +905,7 @@
       "input": "已有镜头的 production.mjs",
       "output": "MP4 和渲染报告",
       "limit": "渲染 Canvas 或 Three.js 工程。Blender 镜头走原生渲染。",
-      "guide": "PRODUCTION-GUIDE.md"
+      "guide": "docs/PRODUCTION-GUIDE.md"
     }
   }
 }

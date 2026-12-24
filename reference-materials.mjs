@@ -5,7 +5,7 @@ import { createRequire } from 'node:module';
 import { homedir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { configure, doctor, launch, name, setupPython, version } from './authoring-runtime.mjs';
+import { configure, doctor, launch, name, setupPython, version } from './runtime/authoring-runtime.mjs';
 
 const [command, ...args] = process.argv.slice(2);
 const here = dirname(fileURLToPath(import.meta.url));
@@ -72,7 +72,7 @@ if (!command || ['-h', '--help'].includes(command)) {
     process.exitCode = cp.status ?? 1;
   }
 } else if (['paths','init','compare-mesh','inspect','assemble','asset','preview','render','skill'].includes(command)) {
-  try { await (await import('./production-cli.mjs')).runProductionCommand(command,args); }
+  try { await (await import('./runtime/production-cli.mjs')).runProductionCommand(command,args); }
   catch(error) { console.error(error.message);process.exitCode=1; }
 } else if (command !== 'setup') {
   console.error(help);
@@ -82,7 +82,7 @@ if (!command || ['-h', '--help'].includes(command)) {
     const python = setupPython();
     const base = process.platform === 'win32' ? (process.env.LOCALAPPDATA || join(homedir(), 'AppData', 'Local')) :
       process.platform === 'darwin' ? join(homedir(), 'Library', 'Caches') : (process.env.XDG_CACHE_HOME || join(homedir(), '.cache'));
-    const cp = spawnSync(python[0], [...python.slice(1), join(here, 'install_mcp.py'), ...args], {
+    const cp = spawnSync(python[0], [...python.slice(1), join(here, 'runtime/install_mcp.py'), ...args], {
       stdio:'inherit', windowsHide:true,
       env: {...process.env,
         REFERENCE_SETUP_NODE: process.execPath,

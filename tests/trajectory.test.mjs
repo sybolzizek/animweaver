@@ -1,10 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as T from 'three';
-import {createScalarCurve3D} from '../three-curves.mjs';
-import {createThreeTrajectory3D,createThreeTrajectorySample3D} from '../three-trajectory.mjs';
-import {createThreeMotionSequence3D} from '../three-motion.mjs';
-import {createProject3D,parseProject3D,serializeProject3D} from '../project-3d.mjs';
+import {createScalarCurve3D} from '../runtime/three-curves.mjs';
+import {createThreeTrajectory3D,createThreeTrajectorySample3D} from '../runtime/three-trajectory.mjs';
+import {createThreeMotionSequence3D} from '../runtime/three-motion.mjs';
+import {createProject3D,parseProject3D,serializeProject3D} from '../runtime/project-3d.mjs';
 const near=(a,b,e=1e-6)=>assert.ok(Math.abs(a-b)<e,`${a} != ${b}`);
 const v=(x,y,z)=>new T.Vector3(x,y,z);
 const mono=keys=>createScalarCurve3D(keys,{interpolation:'monotone'});

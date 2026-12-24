@@ -1,18 +1,32 @@
 # Character studies · shot notes
 
-[Final renders](../README.md#character-studies)  /  [Clay renders](README.md)
+[Clay vs. final](../README.md#character-studies)  /  [Clay renders](README.md)  /  [中文制作说明](PRODUCTION.zh-CN.md)
 
-Each take has two full-frame editions. The MP4s have matching frame counts, camera cuts and playback rates. The animated WebP previews sample the same edits at 12 fps for Jamie and 10 fps for the portraits. The previews are silent.
+Each title opens a full-length comparison MP4 with clay on the left and the final render on the right. Both views retain their original resolution, frame timing and camera cuts. Open `index.html` from a local checkout to step through the shots and switch between **Compare**, **Clay** and **Final** at the same frame.
 
 | Shot | Frames | Time | What to watch |
 | --- | ---: | ---: | --- |
-| Jamie | 474 at 30 fps | 15.80 s | The sweep, close-range hits, Critical Art and recovery follow the full edit. Check the planted foot before the turn and the hold on the last impact. |
-| Mo Yuan | 156 at 24 fps | 6.50 s | The camera moves from one three-quarter view through the front to the opposite side. Follow the brow, nose and cheek of the Donnie Yen portrait. |
-| Tifa Lockhart | 150 at 24 fps | 6.25 s | The eyelids close, the mouth relaxes and the eyes refocus. A second angle follows the head through the dodge and turn. |
-| Johnny Silverhand | 156 at 24 fps | 6.50 s | Removing the tinted lenses reveals the reconstructed eyes. The final lighting picks out the rims, the lighter and the hand shielding the flame. |
-| Leon S. Kennedy | 156 at 24 fps | 6.50 s | A moving highlight describes the shearling collar and leather shoulder. Two inserts hold on the grain, seams and cuff. |
+| [Jamie](compare/jamie.mp4) | 474 at 30 fps | 15.80 s | The sweep, close-range hits, Critical Art and recovery follow the full edit. Check the planted foot before the turn and the hold on the last impact. |
+| [Mo Yuan](compare/mo-yuan.mp4) | 156 at 24 fps | 6.50 s | The camera moves from one three-quarter view through the front to the opposite side. Follow the brow, nose and cheek of the Donnie Yen portrait. |
+| [Tifa Lockhart](compare/tifa.mp4) | 150 at 24 fps | 6.25 s | The eyelids close, the mouth relaxes and the eyes refocus. A second angle follows the head through the dodge and turn. |
+| [Johnny Silverhand](compare/johnny.mp4) | 156 at 24 fps | 6.50 s | Removing the tinted lenses reveals the reconstructed eyes. The final lighting picks out the rims, the lighter and the hand shielding the flame. |
+| [Leon S. Kennedy](compare/leon.mp4) | 156 at 24 fps | 6.50 s | A moving highlight describes the shearling collar and leather shoulder. Two inserts hold on the grain, seams and cuff. |
 
-Jamie’s final MP4 includes an effects mix made with two Sound stems. The closing **剧终** lettering uses an alpha mask extracted from frame 1331 of the supplied recording. The other nine MP4s are silent. The gallery contains no gameplay comparison track or game audio.
+Jamie’s comparison is 2304 × 648. The four portrait comparisons are 1600 × 800. The silent WebP previews sample the comparisons at 10 fps for Jamie and 12 fps for the portraits. The single-view previews use 12 fps for Jamie and 10 fps for the portraits.
+
+Jamie’s comparison and final MP4s share the same AAC effects mix made with two Sound stems. All clay passes and all versions of the four portraits are silent. The closing **剧终** lettering uses an alpha mask extracted from frame 1331 of the supplied recording. The gallery contains no gameplay track or game audio.
+
+## Regenerating the comparisons
+
+Use a repository checkout with Node.js 22 or later, `ffprobe` and `ffmpeg` on the path. FFmpeg needs `drawtext`, `libx264` and `libwebp_anim`. The [comparison script](compare.mjs) looks for Consolas Bold, DejaVu Sans Mono Bold or Courier New Bold at standard locations. To choose another font, set `ANIMWEAVER_LABEL_FONT` to the path of a bold monospace font file.
+
+Run this from the repository root.
+
+```sh
+node showcase/compare.mjs
+```
+
+For each matching pair in `showcase/clay/` and `showcase/final/`, the script checks the dimensions, duration, frame rate and every frame timestamp. It then writes the labeled MP4 and looping WebP to `showcase/compare/`, replacing previous comparisons. It copies any audio from the final pass and verifies the output video against the source timing. The two input files stay unchanged.
 
 ## Rendering a clay pass
 

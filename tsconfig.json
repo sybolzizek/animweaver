@@ -10,7 +10,7 @@
       "DOM.Iterable"
     ],
     "rootDir": "src",
-    "outDir": "."
+    "outDir": "runtime"
   },
   "include": [
     "src/cutout-timeline.mts",

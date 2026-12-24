@@ -16,12 +16,14 @@ from PIL import Image
 
 ROOT = Path(os.environ.get("ANIMWEAVER_TEST_ROOT", Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(ROOT))
-import film_project
-import film_export
-import scene_export
-import scene_audit
-import scene_package
-import render_io
+from runtime import (
+    film_export,
+    film_project,
+    render_io,
+    scene_audit,
+    scene_export,
+    scene_package,
+)
 from server import Materials
 
 

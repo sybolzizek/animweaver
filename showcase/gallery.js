@@ -23,7 +23,10 @@ studies.forEach(({name,id,study},i) => {
   const item = document.createElement('button');
   item.className = 'study';
   item.innerHTML = `<img src="showcase/posters/${id}.jpg" alt=""><span class="kicker"><b>0${i+1}</b>${study}</span><strong>${name}</strong>`;
-  item.onclick = () => selectStudy(i);
+  item.onclick = () => {
+    selectStudy(i);
+    get('.hero').scrollIntoView({block:'nearest'});
+  };
   get('.strip').append(item);
 });
 selectStudy(0);
@@ -41,6 +44,9 @@ function openPass(next) {
   const start = opening ? 0 : frame();
   pass = next;
   get('#now').textContent = shot.name;
+  dialog.classList.toggle('wide', shot.id === 'jamie');
+  video.setAttribute('aria-label', shot.name + ' · ' +
+    (pass === 'compare' ? 'Clay on the left, final on the right' : pass));
   document.querySelectorAll('.passes button').forEach(button =>
     button.setAttribute('aria-pressed', String(button.dataset.pass === pass)));
   if (opening) dialog.showModal();

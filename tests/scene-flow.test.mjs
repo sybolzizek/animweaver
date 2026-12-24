@@ -4,8 +4,8 @@ import {execFileSync} from 'node:child_process';
 import {mkdir,mkdtemp,readFile,rm,writeFile} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
-import {renderProduction} from '../production-host.mjs';
-import {sceneBundle,recordSeams,videoFrames} from '../cutout-host.mjs';
+import {renderProduction} from '../runtime/production-host.mjs';
+import {sceneBundle,recordSeams,videoFrames} from '../runtime/cutout-host.mjs';
 
 const run=(file,...args)=>JSON.parse(execFileSync(process.execPath,[join(import.meta.dirname,'..',file),...args],{encoding:'utf8',timeout:45000}));
 const pixels=file=>execFileSync('ffmpeg',['-v','error','-i',file,'-pix_fmt','rgba','-f','rawvideo','pipe:1']);
@@ -43,8 +43,8 @@ test('nested local time survives single shot, film, audit and editable productio
     {key:'nested',frames:2,start_frame:0,source_start:0.2,spec_file:source},
     {key:'flat',frames:1,start_frame:2,source_start:0,spec_file:join(child,'scene.json')},
   ]}));
-  run('render-cutout.mjs',source,dir,'.png','0.2','5');
-  const film=run('render-film.mjs',job,out);
+  run('runtime/render-cutout.mjs',source,dir,'.png','0.2','5');
+  const film=run('runtime/render-film.mjs',job,out);
   assert.equal(film.frames,3);
   assert.deepEqual(film.shots.map(s=>s.backend),['three','canvas2d']);
   const a=pixels(join(out,'frame-000000.png')),b=pixels(join(out,'frame-000001.png'));
@@ -52,7 +52,7 @@ test('nested local time survives single shot, film, audit and editable productio
   assert.ok(!a.equals(b));
   assert.ok(a[12*4]>200 && b[12*4+2]>200);
   assert.ok(pixels(join(out,'frame-000002.png'))[0]>200);
-  const audit=run('audit-cutout.mjs',source,'5','5','3');
+  const audit=run('runtime/audit-cutout.mjs',source,'5','5','3');
   assert.equal(audit.backend,'three');
   assert.equal(audit.max_unfilled.pixels,0);
   await assert.rejects(sceneBundle(source,{storeRoot:out}),/outside material store/);

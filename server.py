@@ -13,60 +13,60 @@ from pathlib import Path
 from mcp.server.fastmcp import FastMCP, Image
 from PIL import Image as PILImage, ImageDraw, ImageOps
 
-from comparison import Alignment, PointPair, compare
-import film_export
-from film_tools import register_film_tools
-from image_tools import register_image_tools
-from kernel_tools import register_kernel_tools
-from motion_tools import register_motion_tools
-from package_tools import register_package_tools
-from scene_export import run_job
+from runtime import PACKAGE_ROOT, film_export
+from runtime.comparison import Alignment, PointPair, compare
+from runtime.film_tools import register_film_tools
+from runtime.image_tools import register_image_tools
+from runtime.kernel_tools import register_kernel_tools
+from runtime.motion_tools import register_motion_tools
+from runtime.package_tools import register_package_tools
+from runtime.scene_export import run_job
 
 MATERIAL_ID = re.compile(r"[0-9a-f]{24}")
 
 KERNEL_MODULES = [
     {
-        "module": "project-3d.mjs",
+        "module": "runtime/project-3d.mjs",
         "owner": "AnimWeaver",
         "use": "persist source assets, instances, shots, cameras and source animation choices",
     },
     {
-        "module": "three-runtime.mjs",
+        "module": "runtime/three-runtime.mjs",
         "owner": "Three.js + three-mesh-bvh",
         "use": "load GLB into native Three objects, play source animation and query static or deforming geometry",
     },
     {
-        "module": "three-project-runtime.mjs",
+        "module": "runtime/three-project-runtime.mjs",
         "owner": "AnimWeaver",
         "use": "open a Project3D as native Three instances and sample an explicit shot",
     },
     {
-        "module": "three-asset-pipeline.mjs",
+        "module": "runtime/three-asset-pipeline.mjs",
         "owner": "glTF Transform + Khronos glTF Validator + meshoptimizer",
         "use": "validate and explicitly optimize GLB delivery assets",
     },
     {
-        "module": "three-refs.mjs + three-controller.mjs + three-shot.mjs",
+        "module": "runtime/three-refs.mjs + runtime/three-controller.mjs + runtime/three-shot.mjs",
         "owner": "AnimWeaver",
         "use": "resolve native objects and run caller-ordered, frame-exact project shot code",
     },
     {
-        "module": "three-camera-ops.mjs + three-surface-anchor.mjs + three-shot-inspector.mjs",
+        "module": "runtime/three-camera-ops.mjs + runtime/three-surface-anchor.mjs + runtime/three-shot-inspector.mjs",
         "owner": "AnimWeaver over native Three objects",
         "use": "frame cameras, follow deforming surfaces and report factual shot violations",
     },
     {
-        "module": "three-rig-ops.mjs",
+        "module": "runtime/three-rig-ops.mjs",
         "owner": "AnimWeaver over Three.js CCDIKSolver",
         "use": "apply native-bone FK, drive explicit contact targets and solve declared CCD chains",
     },
     {
-        "module": "three-render-pipeline.mjs",
+        "module": "runtime/three-render-pipeline.mjs",
         "owner": "AnimWeaver over Three WebGLRenderer and EffectComposer",
         "use": "configure output, HDR/PMREM environments, shadows, explicit official passes and pixel inspection",
     },
     {
-        "module": "three-material-ops.mjs + three-render-session.mjs",
+        "module": "runtime/three-material-ops.mjs + runtime/three-render-session.mjs",
         "owner": "AnimWeaver over native Three materials and browser output",
         "use": "isolate instance materials and connect validated shot frames to RGBA and PNG output",
     },
@@ -245,14 +245,16 @@ class Materials:
 
 def animation_tools(area: str | None = None, brief: bool = False) -> dict:
     """List areas. With area and brief=true, return one entry and its limits. Omit brief for modules and examples."""
-    base = Path(__file__).resolve().parent
-    catalog = json.loads((base / "tools.json").read_text(encoding="utf-8"))
+    catalog = json.loads((PACKAGE_ROOT / "tools.json").read_text(encoding="utf-8"))
     if area is None:
-        return {"root": str(base), "areas": {k: v["title"] for k, v in catalog.items()}}
+        return {
+            "root": str(PACKAGE_ROOT),
+            "areas": {k: v["title"] for k, v in catalog.items()},
+        }
     if area not in catalog:
         raise ValueError("Choose one of " + ", ".join(catalog))
     entry = catalog[area]["start"] if brief else catalog[area]
-    return {"root": str(base), "area": area, **entry}
+    return {"root": str(PACKAGE_ROOT), "area": area, **entry}
 
 
 def serve(root):
@@ -273,11 +275,11 @@ def serve(root):
 
     @mcp.resource("reference-materials://guide/compositing", mime_type="text/markdown")
     def compositing_guide() -> str:
-        return Path(__file__).with_name("AGENT-GUIDE.md").read_text(encoding="utf-8")
+        return (PACKAGE_ROOT / "docs" / "AGENT-GUIDE.md").read_text(encoding="utf-8")
 
     @mcp.resource("reference-materials://guide/kernel", mime_type="text/markdown")
     def kernel_guide() -> str:
-        return Path(__file__).with_name("KERNEL-GUIDE.md").read_text(encoding="utf-8")
+        return (PACKAGE_ROOT / "docs" / "KERNEL-GUIDE.md").read_text(encoding="utf-8")
 
     @mcp.tool()
     def inspect_animweaver_kernel() -> dict:

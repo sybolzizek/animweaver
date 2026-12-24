@@ -4,11 +4,11 @@ import {mkdtemp,readFile,rm,writeFile} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {Document,NodeIO} from '@gltf-transform/core';
-import {stageProductionAsset} from '../production-assets.mjs';
-import {parseProject3D,serializeProject3D} from '../project-3d.mjs';
-import {openThreeProject3D,exportThreeInstanceGLB3D} from '../three-project-runtime.mjs';
-import {resolveThreeClipRef3D} from '../three-refs.mjs';
-import {inspectThreeMaterialSharing3D,isolateThreeInstanceMaterials3D} from '../three-material-ops.mjs';
+import {stageProductionAsset} from '../runtime/production-assets.mjs';
+import {parseProject3D,serializeProject3D} from '../runtime/project-3d.mjs';
+import {openThreeProject3D,exportThreeInstanceGLB3D} from '../runtime/three-project-runtime.mjs';
+import {resolveThreeClipRef3D} from '../runtime/three-refs.mjs';
+import {inspectThreeMaterialSharing3D,isolateThreeInstanceMaterials3D} from '../runtime/three-material-ops.mjs';
 
 async function fixture(t,carrier,names){
   const dir=await mkdtemp(join(tmpdir(),'aw-instances-'));

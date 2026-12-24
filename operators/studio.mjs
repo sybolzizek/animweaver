@@ -1,6 +1,6 @@
 import {Scene,Color,Mesh,MeshBasicMaterial,PlaneGeometry,RectAreaLight,DoubleSide} from 'three';
 import {RectAreaLightUniformsLib} from 'three/addons/lights/RectAreaLightUniformsLib.js';
-import {createThreeEnvironmentFromScene3D,applyThreeEnvironment3D} from '../three-render-pipeline.mjs';
+import {createThreeEnvironmentFromScene3D,applyThreeEnvironment3D} from '../runtime/three-render-pipeline.mjs';
 
 /** Explicit softboxes shared by direct illumination and a native PMREM reflection scene. */
 export function createSoftboxStudio3D(renderer,{cards,background=0x101114,sigma=0.02}){

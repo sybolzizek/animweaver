@@ -18,13 +18,13 @@ try {
   const tracked = new Set(run('git',['ls-files','-z'],root).split('\0'));
   const files = new Set(pack.files.map(f => f.path));
   for (const path of files) {
-    const ts = 'src/' + path.replace(/\.mjs$/, '.mts');
+    const ts = 'src/' + path.replace(/^runtime\//, '').replace(/\.mjs$/, '.mts');
     assert.ok(tracked.has(path) || (path.endsWith('.mjs') && tracked.has(ts)),
       'Release depends on untracked file ' + path);
     assert.doesNotMatch(path, /^(?:tests|showcase|benchmarks)\//);
   }
   for (const path of tracked) {
-    if (/^operators\/.*\.(?:py|mjs|md|txt)$/.test(path)) assert.ok(files.has(path), path);
+    if (/^(?:operators|docs|runtime)\/.*\.(?:py|mjs|md|txt)$/.test(path)) assert.ok(files.has(path), path);
   }
   npm(sandbox,'install','--prefix',sandbox,'--no-save','--prefer-offline','--no-fund','--no-audit',
     '--ignore-scripts',join(sandbox,pack.filename));
@@ -42,6 +42,14 @@ try {
   const entry = JSON.parse(cli('init','--out',join(sandbox,'shot'))).entry;
   await access(entry);
   await access(join(installed,'server.py'));
+  await access(join(installed,'runtime/install_mcp.py'));
+  for (const name of ['animweaver', 'reference-materials']) assert.equal(pkg.bin[name], 'reference-materials.mjs');
+  run(process.execPath, ['--input-type=module', '--eval', `
+    import {createCanvasSession} from '${pkg.name}/three-render-session.mjs';
+    import {createSoftboxStudio3D} from '${pkg.name}/operators/studio.mjs';
+    import '${pkg.name}/operators/project-assets.mjs';
+    if ([createCanvasSession, createSoftboxStudio3D].some(api=>typeof api!=='function')) process.exit(1);
+  `], sandbox);
   await access(join(installed,'skills/animweaver/SKILL.md'));
   console.log(pkg.name,pkg.version,files.size,'packed files,',Object.keys(areas).length,'areas. Installed CLI created a shot.');
 } finally {

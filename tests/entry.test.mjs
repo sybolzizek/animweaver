@@ -6,7 +6,7 @@ import {join,resolve} from 'node:path';
 import {tmpdir} from 'node:os';
 import {fileURLToPath} from 'node:url';
 import {Document,NodeIO} from '@gltf-transform/core';
-import {renderProduction} from '../production-host.mjs';
+import {renderProduction} from '../runtime/production-host.mjs';
 
 const root=fileURLToPath(new URL('../',import.meta.url));
 const cli=(...args)=>JSON.parse(execFileSync(process.execPath,[join(root,'reference-materials.mjs'),...args],{encoding:'utf8',stdio:'pipe'}));
@@ -64,7 +64,10 @@ test('blank and image projects preserve input, refuse collisions and render artw
 test('animated canvas supports out-of-order seeking and video export',async t=>{
   const dir=await fresh(t),entry=join(dir,'draw.mjs');
   await writeFile(entry,`import {createCanvasSession} from "animweaver/three-render-session.mjs";
+    import {createSoftboxStudio3D} from "animweaver/operators/studio.mjs";
+    import "animweaver/operators/project-assets.mjs";
     export function createProduction({canvas}){
+      if (typeof createSoftboxStudio3D !== 'function') throw Error('Missing studio operator');
       const ctx=canvas.getContext('2d');
       return {session:createCanvasSession({canvas,fps:24,frameCount:6,async draw({frame}){
         await Promise.resolve();

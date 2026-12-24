@@ -1,7 +1,7 @@
 import {LoadingManager} from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {MeshoptDecoder} from 'meshoptimizer';
-import {openThreeProject3D} from '../three-project-runtime.mjs';
+import {openThreeProject3D} from '../runtime/three-project-runtime.mjs';
 
 const hex=bytes=>[...bytes].map(value=>value.toString(16).padStart(2,'0')).join('');
 const mediaType=url=>({png:'image/png',jpg:'image/jpeg',jpeg:'image/jpeg',webp:'image/webp',

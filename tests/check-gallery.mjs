@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {execFileSync} from 'node:child_process';
 import {readFile} from 'node:fs/promises';
 import {fileURLToPath} from 'node:url';
-import {launchBrowser} from '../cutout-host.mjs';
+import {launchBrowser} from '../runtime/cutout-host.mjs';
 
 const root = new URL('../',import.meta.url);
 const browser = await launchBrowser();
@@ -44,38 +44,57 @@ try {
   const ready = () => page.waitForFunction(() => {
     const v = document.querySelector('video');
     if (v.error) throw Error(v.error.message);
-    return v.readyState >= 2 && !v.seeking;
+    return v.readyState >= 2 && !v.seeking && v.currentSrc === v.src;
   },null,{timeout:6000});
-  for (const study of await page.locator('.study').all()) {
+  const stats = () => page.evaluate(() => {
+    const v = document.querySelector('video');
+    return { duration:v.duration, width:v.videoWidth, height:v.videoHeight, paused:v.paused,
+      frame:document.querySelector('output').value };
+  });
+  async function checkView(pass) {
+    await ready();
+    const src = await page.locator('video').getAttribute('src');
+    assert.ok(src.startsWith('showcase/' + pass + '/'));
+    assert.equal(await page.locator('.mp4').getAttribute('href'), src);
+    assert.equal(await page.locator('.passes [aria-pressed=true]').getAttribute('data-pass'),pass);
+    assert.ok(await page.locator('dialog').evaluate(d =>
+      d.scrollWidth <= d.clientWidth && d.scrollHeight <= d.clientHeight));
+  }
+  const views = [[320,640],[740,360],[1600,900],[390,844],[1024,768]];
+  for (const [index,study] of (await page.locator('.study').all()).entries()) {
+    const [width,height] = views[index];
+    await page.setViewportSize({width,height});
     await study.click();
     await page.click('.play');
-    await ready();
+    await checkView('compare');
     await page.evaluate(() => {
       const v = document.querySelector('video');
       v.pause();
       v.currentTime = v.duration * .53;
     });
     await ready();
-    const stats = () => page.evaluate(() => {
-      const v = document.querySelector('video');
-      return [v.duration, v.videoWidth, v.videoHeight, v.paused, document.querySelector('output').value];
-    });
     const before = await stats();
-    assert.ok(before[0] > 6 && before[3]);
+    assert.ok(before.duration > 6 && before.paused);
+    const single = {...before,width:before.width/2};
     await page.click('.passes [data-pass=clay]');
-    await ready();
-    assert.deepEqual(await stats(),before);
+    await checkView('clay');
+    assert.deepEqual(await stats(),single);
     await page.click('[data-step="1"]');
     await ready();
-    assert.equal(parseInt((await stats())[4]),parseInt(before[4])+1);
+    const stepped = await stats();
+    assert.equal(parseInt(stepped.frame),parseInt(before.frame)+1);
     await page.click('.passes [data-pass=final]');
-    await ready();
+    await checkView('final');
+    assert.deepEqual(await stats(),stepped);
+    await page.click('.passes [data-pass=compare]');
+    await checkView('compare');
+    assert.deepEqual(await stats(),{...before,frame:stepped.frame});
     await page.click('[data-step="-1"]');
     await ready();
     assert.deepEqual(await stats(),before);
     await page.keyboard.press('Escape');
     await page.waitForSelector('dialog',{state:'hidden'});
-    console.log(await study.locator('strong').innerText(),before[4], 'final / clay OK');
+    console.log(await study.locator('strong').innerText(),before.frame,'compare / clay / final OK');
   }
   assert.deepEqual(errors,[]);
 } finally {
