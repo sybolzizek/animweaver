@@ -1,3 +1,4 @@
+import { resolveAssetClip3D } from './three-runtime.mjs';
 function nonEmpty(value, label) {
     if (typeof value !== 'string' || !value.trim())
         throw new Error(`${label} must not be empty`);
@@ -43,13 +44,7 @@ export function resolveThreeClipRef3D(runtime, ref) {
     const instance = runtime.instances.get(ref.instance);
     if (!instance)
         throw new Error(`Three project instance ${ref.instance} does not exist`);
-    const named = instance.source.animations.find(clip => clip.name === ref.clip);
-    if (named)
-        return named;
-    const index = Number(ref.clip);
-    if (Number.isInteger(index) && index >= 0 && index < instance.source.animations.length)
-        return instance.source.animations[index];
-    throw new Error(`Three clip ${ref.instance}/${ref.clip} does not exist`);
+    return resolveAssetClip3D(instance.source, ref.clip);
 }
 /** Converts a runtime object back into a serializable project reference when possible. */
 export function threeNodeRefFromObject3D(runtime, object) {

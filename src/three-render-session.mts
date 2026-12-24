@@ -1,4 +1,5 @@
 import type {WebGLRenderer} from 'three';
+import {createThreeFrameSample3D} from './three-controller.mjs';
 import type {
   ThreeControllerDiagnostic3D,
   ThreeFrameSample3D,
@@ -77,9 +78,37 @@ function pngBlob(canvas: HTMLCanvasElement) {
 
 /** Connects a sampled ThreeShot to the actual composer output and optional PNG bytes. */
 export function createThreeRenderSession3D(options: ThreeRenderSessionOptions3D) {
+  return captureSession(options.renderer.domElement,options, sampled => options.pipeline.render(sampled.frame.delta_time));
+}
+
+/** A caller can draw Canvas 2D, WebGL or composited layers on the same output clock. */
+export function createCanvasSession(options: {
+  canvas: HTMLCanvasElement;
+  fps: number;
+  frameCount: number;
+  draw(frame: ThreeFrameSample3D): void | Promise<void>;
+  reset?(): void;
+}) {
+  const {canvas, fps, frameCount} = options;
+  if (!Number.isFinite(fps) || fps <= 0) throw new Error('Invalid canvas frame rate');
+  const shot = {
+    context: {fps, frame_count: frameCount},
+    reset: () => options.reset?.(),
+    sampleFrame(frame: number) {
+      if (frame >= frameCount) throw new Error('Frame outside canvas timeline');
+      return {frame:createThreeFrameSample3D(frame,fps), diagnostics:[]};
+    },
+  };
+  return captureSession(canvas, {shot, pipeline:null}, sampled => options.draw(sampled.frame));
+}
+
+function captureSession<P>(
+  source: HTMLCanvasElement,
+  options: {shot: ThreeShotSamplerLike3D; pipeline: P; strict?: boolean},
+  draw: (sampled: ThreeShotFrameResultLike3D) => void | Promise<void>,
+) {
   if (!Number.isInteger(options.shot.context.frame_count) || options.shot.context.frame_count < 1)
-    throw new Error('Three render session shot has an invalid frame count');
-  const source = options.renderer.domElement;
+    throw new Error('Invalid animation frame count');
   const capture = document.createElement('canvas');
   const maybeContext = capture.getContext('2d', {willReadFrequently:true});
   if (!maybeContext) throw new Error('Three render session cannot create a 2D capture context');
@@ -113,7 +142,8 @@ export function createThreeRenderSession3D(options: ThreeRenderSessionOptions3D)
     if ((options.strict ?? true) && errors.length)
       throw new Error(`Three render frame ${frameIndex} has controller errors: ${
         errors.map(error => `${error.controller}/${error.code}`).join(', ')}`);
-    options.pipeline.render(sampled.frame.delta_time);
+    const drawing = draw(sampled);
+    if (drawing) await drawing;
     const image = capturePixels();
     const inspection: ThreeRenderFrameInspection3D = inspectThreeRenderFrame3D(
       image.data,

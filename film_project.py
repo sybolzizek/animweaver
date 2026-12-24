@@ -6,7 +6,7 @@ import json
 import math
 import re
 import wave
-from typing import Annotated
+from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, FiniteFloat, model_validator
 
@@ -22,6 +22,7 @@ class FilmShot(BaseModel):
     model_config = ConfigDict(extra="forbid")
     key: Key
     scene: str
+    backend: Literal["auto", "canvas2d", "three"] = "auto"
     source_start: Annotated[FiniteFloat, Field(ge=0)] = 0
     frames: Annotated[int, Field(ge=1, le=1_000_000)] | None = None
 
@@ -166,6 +167,7 @@ def build(work, recipe: FilmRecipe, previous: str | None = None) -> dict:
             "key": authored.key,
             "scene": authored.scene,
             "source_start": float(authored.source_start),
+            "backend": authored.backend,
             "source_end": float(authored.source_start) + frames / recipe.fps,
             "start_frame": cursor,
             "frames": frames,
@@ -279,6 +281,7 @@ def revise(
             key=row["key"],
             scene=row["scene"],
             source_start=row["source_start"],
+            backend=row.get("backend", "auto"),
             frames=row["frames"],
         )
         for row in project["shots"]

@@ -11,6 +11,7 @@ import tempfile
 import zipfile
 from pathlib import Path, PurePosixPath
 
+import render_io
 
 MATERIAL_ID = re.compile(r"[0-9a-f]{24}")
 FORMAT = "animweaver.scene"
@@ -123,13 +124,7 @@ def export(work, scene: dict, output: str) -> dict:
             )
             for name, path in sorted(files.items()):
                 _zip_write(archive, name, path.read_bytes())
-        with staged.open("rb") as source, target.open("xb") as destination:
-            try:
-                shutil.copyfileobj(source, destination)
-            except BaseException:
-                destination.close()
-                target.unlink(missing_ok=True)
-                raise
+        render_io.publish(staged, target)
     finally:
         staged.unlink(missing_ok=True)
     root_field = "scene" if scene["kind"] == "cutout_scene" else "project"

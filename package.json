@@ -2,7 +2,7 @@
   "name": "reference-materials-mcp",
   "version": "0.6.0",
   "license": "MIT",
-  "description": "Agent tools for high-quality motion on native 3D assets, shot orchestration and delivery",
+  "description": "Animation creation toolkit for agents, from artwork and character authoring to motion, compositing and delivery",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/sybolzizek/animweaver.git"
@@ -14,10 +14,14 @@
     "node": ">=22"
   },
   "bin": {
+    "animweaver": "reference-materials.mjs",
     "reference-materials": "reference-materials.mjs"
   },
   "files": [
     "reference-materials.mjs",
+    "authoring-runtime.mjs",
+    "tools.json",
+    "templates/canvas-production/",
     "production-cli.mjs",
     "production-host.mjs",
     "production-assets.mjs",
@@ -37,6 +41,7 @@
     "film_project.py",
     "film_tools.py",
     "film_export.py",
+    "render_io.py",
     "render-film.mjs",
     "pose_adapters.py",
     "project-3d.mjs",
@@ -85,6 +90,8 @@
     "prepack": "npm run build",
     "install-browser": "playwright-core install --only-shell chromium",
     "check": "npm run build",
+    "test": "npm run build && node --test tests/*.test.mjs",
+    "test:entry": "npm run build && node --test tests/entry.test.mjs",
     "test:motion": "npm run build && node --test tests/motion.test.mjs tests/trajectory.test.mjs tests/camera.test.mjs tests/asset-repack.test.mjs"
   },
   "dependencies": {

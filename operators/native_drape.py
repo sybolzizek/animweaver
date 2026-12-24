@@ -183,3 +183,75 @@ def relax_contact(points, rest, faces, project, *, pins=None, stretch=0.08, pass
         peak_ratio=float((current / lengths).max()),
         pin_conflict=float(conflict),
     )
+
+def fit_shell(points, faces, support, *, gap, passes=8):
+    """Fit an assembled shell to an outward-oriented closed BVH in the same space.
+    Diffuse corrections rather than smoothing the designed silhouette. Vertex
+    clearance is approximate at concavities. Check face crossings separately.
+    """
+    p = np.asarray(points, float)
+    f = np.asarray(faces)
+    if (p.ndim != 2 or p.shape[1] != 3 or not np.isfinite(p).all()
+            or f.ndim != 2 or f.shape[1] < 3 or not len(f)
+            or f.dtype.kind not in 'iu' or f.min() < 0 or f.max() >= len(p)
+            or not np.isfinite(gap) or gap <= 0 or passes < 1):
+        raise ValueError("Expected a finite mesh and positive clearance")
+    a, b = f.ravel(), np.roll(f, 1, axis=1).ravel()
+    i, j = np.r_[a,b], np.r_[b,a]
+    count = np.maximum(1, np.bincount(i, minlength=len(p)))[:, None]
+    delta = np.zeros_like(p)
+    for step in range(passes):
+        if step:
+            total = np.zeros_like(p)
+            np.add.at(total, i, delta[j])
+            delta = 0.25 * delta + 0.75 * total / count
+        for k, v in enumerate(p + delta):
+            hit, n, _, _ = support.find_nearest(v)
+            if hit is None:
+                raise ValueError("Empty support")
+            d = n.dot(v - np.asarray(hit))
+            if d < gap:
+                delta[k] += np.asarray(n) * (gap - d)
+    return p + delta
+
+
+def resettle(
+    pattern,
+    coarse,
+    index,
+    weights,
+    colliders,
+    *,
+    frames,
+    subdivision,
+    coarse_mass,
+    self_gap,
+    **settings,
+):
+    """Native static remesh pass. Preserve the coarse solver's total vertex
+    mass budget and cap collision radius by the shortest local grid spacing
+    (5th percentile to ignore isolated degenerate cells). Metric units.
+    """
+    from .cloth_finish import finish
+
+    if frames < 2 or coarse_mass <= 0 or self_gap < 0 or subdivision < 1:
+        raise ValueError("Invalid resettling parameters")
+    x, faces, uv, charts = finish(pattern, coarse[None], index, n=subdivision, depth=0)
+    pins = np.zeros(x.shape[1])
+    for name, mask in weights.items():
+        ids = charts[name]
+        w = np.broadcast_to(mask, ids.shape)
+        np.maximum.at(pins, ids, w)
+    edge = np.linalg.norm(x[0, faces] - x[0, np.roll(faces, 1, axis=1)], axis=-1)
+    clearance = float(min(self_gap, 0.52 * np.percentile(edge, 5)))
+    mass = coarse_mass * len(coarse) / len(pins)
+    result = simulate(
+        np.broadcast_to(x, (frames, len(pins), 3)),
+        faces,
+        pins,
+        colliders,
+        mass=mass,
+        self_gap=clearance,
+        **settings,
+    )
+    return result[-1], faces, uv, charts

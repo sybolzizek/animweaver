@@ -18,6 +18,8 @@ export type ThreeMaterialIsolationOptions3D = {
   instance: string;
   /** Omit to isolate every mesh material in the instance. */
   nodes?: readonly ThreeNodeRef3D[];
+  /** Select assembled parts by Blender role, including all material primitives. */
+  parts?: readonly string[];
 };
 
 function materialList(material: MeshMaterial) {
@@ -49,7 +51,15 @@ export function isolateThreeInstanceMaterials3D(
   if (!options.instance?.trim()) throw new Error('Three material-isolation instance must not be empty');
   const instance = runtime.instances.get(options.instance);
   if (!instance) throw new Error(`Three project instance ${options.instance} does not exist`);
-  const roots = options.nodes?.length
+  if (options.parts?.length && options.nodes?.length)
+    throw new Error('Select either parts or nodes to isolate materials');
+  const roots = options.parts?.length
+    ? options.parts.flatMap(role => {
+      const members = instance.parts.get(role);
+      if (!members) throw new Error(`Unknown character part ${role}`);
+      return members;
+    })
+    : options.nodes?.length
     ? options.nodes.map(ref => {
       if (ref.instance !== options.instance)
         throw new Error(`Three material node ${ref.instance} leaves instance ${options.instance}`);

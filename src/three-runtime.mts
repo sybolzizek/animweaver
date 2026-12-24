@@ -290,7 +290,7 @@ export function createThreeSpatialIndex3D(asset: ThreeAsset3D) {
   };
 }
 
-function clipByKey(asset: ThreeAsset3D, key: string) {
+export function resolveAssetClip3D(asset: ThreeAsset3D, key: string) {
   const byName = asset.animations.find(clip => clip.name === key);
   if (byName) return byName;
   const index = Number(key);
@@ -343,7 +343,7 @@ export function createThreeRuntime3D(
 
   function play(key: string, playOptions: ThreeAnimationPlayOptions3D = {}) {
     assertOpen();
-    const clip = clipByKey(asset, key);
+    const clip = resolveAssetClip3D(asset, key);
     const action = configureAction(mixer.clipAction(clip), playOptions);
     action.play();
     actions.set(key, action);

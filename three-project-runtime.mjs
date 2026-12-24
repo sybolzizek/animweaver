@@ -2,7 +2,18 @@ import { createThreeMotionSequence3D } from './three-motion.mjs';
 import { AnimationMixer, Group, } from 'three';
 import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
 import { assertProject3D, } from './project-3d.mjs';
-import { createThreeSpatialIndex3D, disposeThreeAsset3D, indexThreeObject3D, parseThreeGltf3D, } from './three-runtime.mjs';
+import { resolveAssetClip3D, createThreeSpatialIndex3D, disposeThreeAsset3D, indexThreeObject3D, parseThreeGltf3D, } from './three-runtime.mjs';
+/** Browser handoff of the edited asset, excluding the studio and other instances.
+ * Native clips use asset-local bindings. Pass baked clips for authored motion. */
+export async function exportThreeInstanceGLB3D(instance, clips = instance.source.animations) {
+    const { GLTFExporter } = await import('three/addons/exporters/GLTFExporter.js');
+    const result = await new GLTFExporter().parseAsync(instance.asset_root, {
+        binary: true, onlyVisible: false, animations: [...clips],
+    });
+    if (!(result instanceof ArrayBuffer))
+        throw new Error('Expected binary glTF');
+    return result;
+}
 function byteHex(bytes) {
     return Array.from(bytes, byte => byte.toString(16).padStart(2, '0')).join('');
 }
@@ -38,15 +49,6 @@ function sourceNode(root, nodeKey) {
             match = object;
     });
     return match;
-}
-function clipFor(source, key) {
-    const byName = source.animations.find(clip => clip.name === key);
-    if (byName)
-        return byName;
-    const index = Number(key);
-    if (Number.isInteger(index) && index >= 0 && index < source.animations.length)
-        return source.animations[index];
-    throw new Error(`Project animation clip ${key} does not exist`);
 }
 /** Opens a Project3D without translating glTF resources into an AnimWeaver geometry model. */
 export async function openThreeProject3D(project, source, options = {}) {
@@ -86,7 +88,18 @@ export async function openThreeProject3D(project, source, options = {}) {
         root.userData.animweaver = { instance_key: declaration.key, asset_node_key: null };
         root.add(assetRoot);
         applyTransform(root, declaration);
+        // Blender extras live on the parent when glTF splits a multi-material mesh.
+        const parts = new Map();
+        assetRoot.traverse(object => {
+            const role = object.userData.aw_part;
+            if (typeof role !== 'string' || !role)
+                return;
+            if (!parts.has(role))
+                parts.set(role, []);
+            parts.get(role).push(object);
+        });
         const instance = {
+            parts,
             declaration,
             source: asset,
             asset_root: assetRoot,
@@ -136,7 +149,7 @@ export async function openThreeProject3D(project, source, options = {}) {
         try {
             for (const instance of instances.values()) {
                 const segments = (shot.clips ?? []).filter(c => c.instance === instance.declaration.key)
-                    .map(c => ({ ...c, clip: clipFor(instance.source, c.clip) }));
+                    .map(c => ({ ...c, clip: resolveAssetClip3D(instance.source, c.clip) }));
                 const sequence = createThreeMotionSequence3D(instance.asset_root, segments, { mixer: instance.mixer });
                 motionSequences.push(sequence);
                 for (const [key, action] of sequence.actions)

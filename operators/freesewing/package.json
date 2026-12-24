@@ -1,0 +1,1 @@
+{"name":"animweaver-freesewing","private":true,"type":"module","dependencies":{"@freesewing/config":"4.10.2","@freesewing/plugin-transform":"4.10.2","@freesewing/simon":"4.10.2"}}

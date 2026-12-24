@@ -8,24 +8,52 @@ def groove(x, center, width, bank=0.3):
     return np.exp(-u * u) - bank * np.exp(-(((np.abs(u) - 1.9) / 1.15) ** 2))
 
 
+def add_strands(
+    name, paths, radii, material, collection, surface=None, *, uv_map="FLAME"
+):
+    """Build Blender strands in local units, optionally on a portrait surface."""
+    import bpy as b
+
+    p = np.ascontiguousarray(paths, "f")
+    r = np.ascontiguousarray(np.broadcast_to(radii, p.shape[:2]), "f")
+    if (
+        p.ndim != 3
+        or p.shape[-1] != 3
+        or p.shape[1] < 2
+        or not np.isfinite(p).all()
+        or not np.isfinite(r).all()
+        or (r < 0).any()
+    ):
+        raise ValueError("Invalid strand")
+    h = b.data.hair_curves.new(name)
+    h.add_curves([p.shape[1]] * len(p))
+    h.attributes["position"].data.foreach_set("vector", p.ravel())
+    h.attributes.new("radius", "FLOAT", "POINT").data.foreach_set("value", r.ravel())
+    ob = b.data.objects.new(name, h)
+    collection.objects.link(ob)
+    h.materials.append(material)
+    if surface is not None:
+        ob.parent = h.surface = surface
+        h.surface_uv_map = uv_map
+        # A later grooming pass may be replacing a packed portrait's hair.
+        for group in surface.users_collection:
+            if group.get("aw_portrait") and group != collection:
+                group.objects.link(ob)
+    ob["aw_part"] = "groom"
+    return ob
+
+
 def fibers(name, paths, radii, material):
+    """Legacy millimetre input, using the same geometry as portrait strands."""
     import bpy
 
-    p = np.asarray(paths, dtype=np.float32)
-    if p.ndim != 3 or p.shape[2] != 3 or not np.isfinite(p).all():
-        raise ValueError("Expected finite paths of equal resolution")
-    n, k, _ = p.shape
-    data = bpy.data.hair_curves.new(name)
-    data.add_curves([k] * n)
-    data.attributes["position"].data.foreach_set("vector", (p * 0.001).ravel())
-    r = data.attributes.get("radius") or data.attributes.new("radius", "FLOAT", "POINT")
-    r.data.foreach_set(
-        "value", (np.broadcast_to(radii, (n, k)) * 0.001).astype("f").ravel()
+    return add_strands(
+        name,
+        np.asarray(paths, "f") * 0.001,
+        np.asarray(radii, "f") * 0.001,
+        material,
+        bpy.context.scene.collection,
     )
-    data.materials.append(material)
-    ob = bpy.data.objects.new(name, data)
-    bpy.context.scene.collection.objects.link(ob)
-    return ob
 
 
 def coverage_gaps(points, roots, radius):
@@ -253,3 +281,24 @@ def drape(paths, release, length, gravity, *, steps=24, falloff=30.0):
     if np.any(ds <= 0) or not np.isfinite(result).all():
         raise ValueError("Invalid length or path")
     return result
+
+
+def comb_rails(rails, positions, lifts, *, samples=36):
+    """Interpolate matched root-to-tip 3D guides, offset along sheet normals.
+    Positions are normalized across the guide set. Guide order controls lift sign.
+    Returns sampled fibers and the smooth reference surface for attachment.
+    """
+    rails=np.asarray(rails,float)
+    t=np.asarray(positions,float)
+    if rails.ndim!=3 or rails.shape[-1]!=3 or min(rails.shape[:2])<2 or t.ndim!=1 or not len(t) or not np.isfinite(t).all() or np.any((t<0)|(t>1)):
+        raise ValueError("Expected corresponding 3D rails and normalized positions")
+    along=guide_bundle(rails[0],rails-rails[0],samples=samples)
+    across=along.transpose(1,0,2)
+    width=max(48,8*len(rails))
+    surface=guide_bundle(across[0],across-across[0],samples=width).transpose(1,0,2)
+    n=np.cross(*np.gradient(surface,axis=(0,1)))
+    lengths=np.linalg.norm(n,axis=-1,keepdims=True)
+    if (lengths<1e-12).any():
+        raise ValueError("Degenerate guide frame; separate coincident knots")
+    frames=np.concatenate((surface,n/lengths),axis=-1)
+    return meridian_sheet(frames,t*(width-1),np.arange(samples)[None,:],lifts),surface

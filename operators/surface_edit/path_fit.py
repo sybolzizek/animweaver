@@ -87,8 +87,10 @@ def path_fit(
     shape="head",
     lights=(),
     phases=None,
+    target_mode="log_delta",
 ):
     """views are (sensor, desired log-radiance change, weight). axis is Nx3.
+    With target_mode="linear", supply registered linear RGB radiance instead.
     Physical units of displacement match the input mesh. Uses primary and
     indirect visibility gradients through Mitsuba's projective integrator.
     Optional phases replace iterations with (steps, groups) pairs. Groups are
@@ -96,6 +98,21 @@ def path_fit(
     but resets optimizer momentum; inactive parameters receive no updates.
     """
     import drjit as dr
+
+    if target_mode not in ("log_delta", "linear"):
+        raise ValueError("unknown target mode")
+    if target_mode == "linear":
+        for sensor, image, mask in views:
+            w0, h0 = map(int, sensor.film().crop_size())
+            if (
+                image.shape != (h0, w0, 3)
+                or mask.shape != (h0, w0)
+                or image.min() < 0
+                or not np.issubdtype(image.dtype, np.floating)
+            ):
+                raise ValueError(
+                    "expected nonnegative float linear RGB and aligned mask"
+                )
 
     if min(iterations, spp) < 1 or depth < 3 or not views or displacement_limit <= 0:
         raise ValueError("invalid sampling settings")
@@ -201,6 +218,9 @@ def path_fit(
             or not weight.sum() > 0
         ):
             raise ValueError("invalid reference mask")
+        if target_mode == "linear":
+            base.append(mi.TensorXf(np.log(delta.astype("f") + 0.025)))
+            continue
         img = mi.render(
             scene, integrator=integrator, sensor=sensor, seed=seed + i, spp=max(16, spp)
         )

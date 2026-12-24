@@ -3,11 +3,14 @@
 import json
 import os
 import shutil
-import subprocess
 from pathlib import Path
 
+import render_io
 
-def audit(work, scene: dict, fps: int, max_frames: int, pop_ratio: float) -> dict:
+
+def audit(
+    work, scene: dict, fps: int, max_frames: int, pop_ratio: float, backend="auto"
+) -> dict:
     if scene["kind"] != "cutout_scene":
         raise ValueError("Choose an editable cutout scene")
     if not 1 <= fps <= 60:
@@ -22,7 +25,7 @@ def audit(work, scene: dict, fps: int, max_frames: int, pop_ratio: float) -> dic
     script = Path(__file__).with_name("audit-cutout.mjs")
     if not script.is_file():
         raise ValueError("The installed plugin is missing its scene audit runtime")
-    result = subprocess.run(
+    result = render_io.run(
         [
             node,
             str(script),
@@ -30,15 +33,10 @@ def audit(work, scene: dict, fps: int, max_frames: int, pop_ratio: float) -> dic
             str(fps),
             str(max_frames),
             str(pop_ratio),
+            backend,
         ],
-        capture_output=True,
-        text=True,
-        encoding="utf-8",
-        errors="replace",
     )
-    if result.returncode:
-        raise ValueError(result.stderr.strip() or "Scene auditing failed")
-    report = json.loads(result.stdout)
+    report = json.loads(result)
     report["scene"] = scene["id"]
     payload = json.dumps(report, ensure_ascii=False, indent=2).encode("utf-8")
     return work.create(
@@ -47,6 +45,7 @@ def audit(work, scene: dict, fps: int, max_frames: int, pop_ratio: float) -> dic
             origin="derived",
             parent=scene["id"],
             scene=scene["id"],
+            backend=report["backend"],
             fps=fps,
             max_frames=max_frames,
             pop_ratio=pop_ratio,

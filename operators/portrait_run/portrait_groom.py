@@ -5,28 +5,12 @@ import sys
 import numpy as np
 import bpy as b
 
+from operators.portrait_run.curves import shader
+from operators.portrait_relief import add_strands
+
+# Standalone Blender has NumPy but not the offline surface_edit dependencies.
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "surface_edit"))
 from blender_rebind import SurfaceSampler
-
-
-def shader(label, pigment, roughness, red=0.14):
-    m = b.data.materials.new(label)
-    m.use_nodes = True
-    n = m.node_tree.nodes
-    bs = n.new("ShaderNodeBsdfHairPrincipled")
-    bs.parametrization = "MELANIN"
-    for k, x in [
-        ("Melanin", pigment),
-        ("Melanin Redness", red),
-        ("Roughness", roughness),
-        ("Radial Roughness", 0.48),
-        ("Random Roughness", 0.16),
-        ("Random Color", 0.12),
-    ]:
-        if k in bs.inputs:
-            bs.inputs[k].default_value = x
-    m.node_tree.links.new(bs.outputs[0], n["Material Output"].inputs[0])
-    return m
 
 
 def installed_surface(head):
@@ -63,22 +47,7 @@ def install(d, head, cfg):
     ash = shader("Ash", 0.62, 0.52, 0.05)
 
     def add(name, x, r, material):
-        if not np.isfinite(x).all():
-            raise ValueError("Invalid strand")
-        h = b.data.hair_curves.new(name)
-        h.add_curves([x.shape[1]] * len(x))
-        h.attributes["position"].data.foreach_set(
-            "vector", np.ascontiguousarray(x, "f").ravel()
-        )
-        h.attributes.new("radius", "FLOAT", "POINT").data.foreach_set(
-            "value", np.ascontiguousarray(np.broadcast_to(r, x.shape[:2]), "f").ravel()
-        )
-        ob = b.data.objects.new(name, h)
-        group.objects.link(ob)
-        h.materials.append(material)
-        h.surface = head
-        h.surface_uv_map = "FLAME"
-        ob.parent = head
+        add_strands(name, x, r, material, group, head)
         stats[name] = len(x)
 
     with b.data.libraries.load(cfg["groom_file"], link=False) as (src, dest):
@@ -160,7 +129,7 @@ def install(d, head, cfg):
             )
         add(name, x, radius, material)
     if cfg.get("swept"):
-        from groom_pass import install as install_swept
+        from operators.portrait_run.groom_pass import install as install_swept
 
         stats.update(install_swept(head, np.load(d / "mesh.npz")["cameras"][0]))
     if not stats:

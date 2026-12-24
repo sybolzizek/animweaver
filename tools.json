@@ -1,0 +1,819 @@
+{
+  "canvas": {
+    "mcp": [
+      "init_animation"
+    ],
+    "title": "从零创作、图形、文字、SVG 与图片动画",
+    "commands": [
+      "animweaver init --out shot",
+      "animweaver init artwork.svg --out shot"
+    ],
+    "guides": [
+      "PRODUCTION-GUIDE.md"
+    ],
+    "modules": [
+      "templates/canvas-production/production.mjs",
+      "three-render-session.mjs"
+    ],
+    "input": "空工程或一张图片",
+    "output": "production.mjs 的绝对时间绘制回调",
+    "next": [
+      "layers",
+      "camera",
+      "delivery"
+    ],
+    "example": {
+      "runtime": "shell",
+      "code": "animweaver init --out shot"
+    },
+    "start": {
+      "command": "animweaver init --out shot",
+      "input": "空工程或一张图片",
+      "output": "production.mjs 的绝对时间绘制回调",
+      "limit": "需要编写绘制与时间采样逻辑。",
+      "guide": "PRODUCTION-GUIDE.md"
+    }
+  },
+  "layers": {
+    "title": "图片拆分、2.5D 绑定、遮挡、网格变形和图层合成",
+    "commands": [
+      "animweaver setup --workspace <directory>",
+      "animweaver init path/to/scene.json --out shot"
+    ],
+    "guides": [
+      "AGENT-GUIDE.md",
+      "PRODUCTION-GUIDE.md"
+    ],
+    "modules": [
+      "cutout-layer.mjs",
+      "cutout-host.mjs",
+      "cutout-scene.mjs",
+      "cutout-mesh.mjs",
+      "cutout-seams.mjs",
+      "cutout-shadows.mjs"
+    ],
+    "mcp": [
+      "init_animation",
+      "register_original",
+      "register_render",
+      "inspect_material",
+      "preview_material",
+      "extract_region",
+      "measure_path",
+      "compare_images",
+      "request_supplement",
+      "register_supplement",
+      "split_image",
+      "select_image_split",
+      "register_image_split_mask",
+      "split_image_region",
+      "export_cutout_region",
+      "replace_cutout_region",
+      "prepare_cutout_scene",
+      "revise_cutout_scene",
+      "match_cutout_appearance",
+      "render_cutout_scene",
+      "inspect_cutout_video",
+      "audit_cutout_scene",
+      "refine_image_split_edges",
+      "recompose_image_split"
+    ],
+    "resources": [
+      "reference-materials://guide/compositing"
+    ],
+    "input": "已保存的 scene.json，或用 MCP 从原图拆出图层",
+    "output": "带遮挡和变形的可采样图层工程",
+    "next": [
+      "canvas",
+      "scene",
+      "delivery"
+    ],
+    "example": {
+      "runtime": "shell",
+      "code": "animweaver init scene.json --out shot"
+    },
+    "start": {
+      "command": "animweaver init path/to/scene.json --out shot",
+      "input": "已保存的 scene.json",
+      "output": "带遮挡和变形的可采样图层工程",
+      "limit": "已有分层场景可直接装入，单图需先拆层。",
+      "guide": "AGENT-GUIDE.md"
+    }
+  },
+  "scene": {
+    "title": "3D 场景、资产、实例与装配",
+    "commands": [
+      "animweaver init model.glb --out shot",
+      "animweaver inspect body.blend",
+      "animweaver inspect actor.glb"
+    ],
+    "guides": [
+      "PRODUCTION-GUIDE.md",
+      "KERNEL-GUIDE.md"
+    ],
+    "modules": [
+      "project-3d.mjs",
+      "three-runtime.mjs",
+      "three-project-runtime.mjs",
+      "three-asset-pipeline.mjs",
+      "three-refs.mjs",
+      "operators/project-assets.mjs",
+      "operators/asset-repack.mjs",
+      "operators/assembly.mjs"
+    ],
+    "mcp": [
+      "init_animation",
+      "inspect_animweaver_kernel",
+      "inspect_animweaver_3d_project",
+      "normalize_animweaver_3d_project",
+      "inspect_animation_asset"
+    ],
+    "resources": [
+      "reference-materials://guide/project-3d",
+      "reference-materials://guide/kernel"
+    ],
+    "input": "GLB 或 glTF，含本地依赖",
+    "output": "asset-info.json、project3d.json 和可编辑镜头",
+    "next": [
+      "motion",
+      "look",
+      "camera"
+    ],
+    "example": {
+      "runtime": "shell",
+      "code": "animweaver init actor.glb --out shot"
+    },
+    "start": {
+      "command": "animweaver init model.glb --out shot",
+      "input": "GLB 或 glTF，含本地依赖",
+      "output": "asset-info.json、project3d.json 和可编辑镜头",
+      "limit": "只装入已有资产，不生成缺失的模型、骨架或动作。",
+      "guide": "PRODUCTION-GUIDE.md"
+    }
+  },
+  "geometry": {
+    "title": "程序化建模、曲面重建和拓扑形变",
+    "commands": [
+      "animweaver evidence new-fields view1.png view2.png",
+      "animweaver python build.py",
+      "animweaver reconstruct recipe.json new-asset",
+      "animweaver blender build.py"
+    ],
+    "guides": [
+      "operators/REFERENCE-ASSET.md",
+      "operators/SURFACE-FINISH.md",
+      "operators/SPACE.md"
+    ],
+    "modules": [
+      "operators/freeform.py",
+      "operators/asset_surface.py",
+      "operators/asset_feedback.py",
+      "operators/asset_adaptive.py",
+      "operators/asset_finish.py",
+      "operators/asset_patina.py",
+      "operators/asset_look.py",
+      "operators/asset_structure.py",
+      "operators/asset_reference.py",
+      "operators/asset_rgb.py",
+      "operators/asset_components.py",
+      "operators/asset_intent.py",
+      "operators/asset_parts.py",
+      "operators/asset_consensus.py",
+      "operators/asset_mechanical.py",
+      "operators/asset_construct.py",
+      "operators/asset_whole.py",
+      "operators/asset_layout.py",
+      "operators/asset_trials.py",
+      "operators/asset_mount.py",
+      "operators/asset_relief_stage.py",
+      "operators/asset_inverse.py",
+      "operators/asset_fillet.py",
+      "operators/asset_skin.py",
+      "operators/asset_field_blender.py",
+      "operators/surface_finish.py",
+      "operators/space.py",
+      "operators/reference_project.py",
+      "operators/reference_readout.py",
+      "operators/reference_volume.py",
+      "operators/reference_mesh.py",
+      "operators/reference_shape.py",
+      "operators/reference_bake.py",
+      "operators/surface_edit/",
+      "operators/surface_patches.py",
+      "operators/surface_panels.py",
+      "operators/surface_stack.py",
+      "operators/surface_binding.py",
+      "operators/surface_relief.py",
+      "operators/local_delta.py",
+      "operators/relief_path.py",
+      "operators/section_map.py",
+      "operators/view_relief.py"
+    ],
+    "requires": "Python with NumPy, SciPy or Blender depending on the operator",
+    "input": "中心线坐标和截面尺寸，同一长度单位",
+    "output": "顶点和面索引，可传给 Blender mesh.from_pydata",
+    "next": [
+      "look",
+      "groom",
+      "blender"
+    ],
+    "example": {
+      "runtime": "python",
+      "code": "from operators.freeform import sweep\npoints, faces = sweep([[0,0,0],[0,0,1],[0.2,0,2]],0.1,0.08)"
+    },
+    "start": {
+      "command": "animweaver evidence new-fields view1.png view2.png",
+      "input": "多张原始视图与已配置的深度模型",
+      "output": "逐视图 NPZ 与 sources.json",
+      "limit": "相对深度不含真实尺度。多视角建模另需相机标定和分层掩码。",
+      "guide": "operators/REFERENCE-ASSET.md"
+    }
+  },
+  "portrait": {
+    "title": "三视图人脸、五官、眼球和皮肤重建",
+    "commands": [
+      "animweaver portrait views.png head",
+      "animweaver identity-study head views.png new-study --dense",
+      "animweaver compare-mesh head/Portrait.blend new-study/Study.blend Portrait",
+      "animweaver inspect head/Portrait.blend"
+    ],
+    "guides": [
+      "operators/portrait_run/IDENTITY.md",
+      "operators/portrait_run/PIPELINE.md",
+      "operators/BLENDER-MOTION.md",
+      "operators/ASSEMBLY.md"
+    ],
+    "modules": [
+      "operators/portrait_run/",
+      "operators/portrait_run/run.py",
+      "operators/portrait_identity.py",
+      "operators/portrait_arc_fit.py",
+      "operators/portrait_performance.py",
+      "operators/portrait_clearance.py",
+      "operators/neck_surface.py",
+      "operators/surface_fibers.py",
+      "operators/portrait_relief.py",
+      "operators/socket_fit.py",
+      "operators/surface_edit/",
+      "operators/body_bind.py",
+      "operators/blender_motion.py",
+      "operators/portrait_run/assembled.py",
+      "operators/portrait_run/lid_contact.py",
+      "operators/portrait_run/lid_rig.py",
+      "operators/portrait_run/contact_mesh.py",
+      "operators/portrait_run/optical_check.py",
+      "operators/portrait_run/reflectance.py",
+      "operators/reference_fields.py",
+      "operators/asset_guard.py"
+    ],
+    "requires": "External portrait lab, model data and Python dependencies. Full renders require Blender.",
+    "input": "等宽三列正面、斜侧面、左朝向侧面图，需配置 lab",
+    "output": "head/Portrait.blend，可用作 mounts 的 portrait",
+    "next": [
+      "groom",
+      "body"
+    ],
+    "example": {
+      "runtime": "shell",
+      "code": "animweaver portrait views.png head"
+    },
+    "mcp": [
+      "animation_runtime",
+      "build_portrait",
+      "inspect_animation_asset",
+      "assemble_character"
+    ],
+    "start": {
+      "command": "animweaver portrait views.png head",
+      "input": "等宽三列正面、斜侧面、左朝向侧面图，需配置 lab",
+      "output": "head/Portrait.blend，可用作 mounts 的 portrait",
+      "limit": "需要外部模型和配置。身份须用同机位的无遮挡正侧面复核。",
+      "guide": "operators/portrait_run/IDENTITY.md"
+    }
+  },
+  "groom": {
+    "title": "毛发、眉须、纤维、羽片和分布",
+    "commands": [
+      "animweaver groom Portrait.blend views new-groom --motion",
+      "animweaver groom Portrait.blend views new-asset --asset-only",
+      "animweaver python build.py",
+      "animweaver blender build.py",
+      "animweaver inspect body.blend"
+    ],
+    "guides": [
+      "operators/REFERENCE-GROOM.md",
+      "operators/PERFORMANCE-FINISH.md",
+      "operators/FIBER.md",
+      "operators/SPACE.md",
+      "operators/BLENDER-MOTION.md",
+      "operators/ASSEMBLY.md"
+    ],
+    "modules": [
+      "operators/groom_project.py",
+      "operators/groom_fit.py",
+      "operators/groom_blender.py",
+      "operators/groom_install.py",
+      "operators/groom_contact.py",
+      "operators/groom_finish.py",
+      "operators/surface_fibers.py",
+      "operators/fiber.py",
+      "operators/distribution.py",
+      "operators/rain_groom.py",
+      "operators/portrait_relief.py",
+      "operators/body_bind.py",
+      "operators/blender_motion.py",
+      "operators/multiview_groom.py",
+      "operators/reference_fields.py",
+      "operators/groom_sweep.py",
+      "operators/groom_drape.py",
+      "operators/fiber_gate.py",
+      "operators/fiber_resolve.py",
+      "operators/guide_motion.py",
+      "operators/guide_inertia.py",
+      "operators/hair_locks.py",
+      "operators/part_fan.py",
+      "operators/strand_extension.py"
+    ],
+    "input": "自然披发用 Portrait.blend 和正侧参考图，可选背面和顶视图。底层算子接受局部引导线。",
+    "output": "Groom.blend、导线、分割图、五角度渲染，可选 Orbit.mp4",
+    "next": [
+      "body",
+      "look",
+      "blender"
+    ],
+    "example": {
+      "runtime": "python",
+      "code": "import numpy as np\nfrom operators.portrait_relief import guide_bundle\npaths = guide_bundle([[0,0,0],[0,0,1],[0.3,0,2]],np.zeros((1,3,3)))"
+    },
+    "mcp": [
+      "inspect_animation_asset",
+      "assemble_character"
+    ],
+    "start": {
+      "command": "animweaver groom Portrait.blend views new-groom --motion",
+      "input": "自然披发用 Portrait.blend 和正侧参考图，可选背面和顶视图。底层算子接受局部引导线。",
+      "output": "Groom.blend、导线、分割图、五角度渲染，可选 Orbit.mp4",
+      "limit": "适合自然披发。必须核对发际线、侧后轮廓和动态接触。",
+      "guide": "operators/REFERENCE-GROOM.md"
+    }
+  },
+  "body": {
+    "title": "人体装配、肌肉、筋膜和皮肤形变",
+    "commands": [
+      "animweaver assemble body.blend --parts bindings.json --out actor",
+      "animweaver python build.py",
+      "animweaver blender build.py",
+      "animweaver inspect body.blend"
+    ],
+    "guides": [
+      "operators/SPACE.md",
+      "operators/PERFORMANCE-FINISH.md",
+      "operators/BLENDER-MOTION.md",
+      "operators/WEAR.md"
+    ],
+    "modules": [
+      "operators/mh_core.py",
+      "operators/mh_surface.py",
+      "operators/pose_fit.py",
+      "operators/pose_snapshot.py",
+      "operators/body_bind.py",
+      "operators/body_sections.py",
+      "operators/torso_capture.py",
+      "operators/girdle_fit.py",
+      "operators/animated_socket.py",
+      "operators/cervical_surface.py",
+      "operators/neck_balance.py",
+      "operators/cervical_arc.py",
+      "operators/shoulder_balance.py",
+      "operators/shoulder_motion.py",
+      "operators/arm_clearance.py",
+      "operators/mocap.py",
+      "operators/locomotion.py",
+      "operators/effort.py",
+      "operators/effort_rig.py",
+      "operators/stride.py",
+      "operators/tissue_contact.py",
+      "operators/stance.py",
+      "operators/footwork.py",
+      "operators/tissue_transfer.py",
+      "operators/arm_envelope.py",
+      "operators/arm_profile.py",
+      "operators/tissue_rig.py",
+      "operators/muscle_volume.py",
+      "operators/layer_slip.py",
+      "operators/soft_motion.py",
+      "operators/surface_wrap.py",
+      "operators/socket_fit.py",
+      "operators/blender_motion.py",
+      "operators/limb_detail.py",
+      "operators/limb_finish.py",
+      "operators/render_layer_bind.py",
+      "operators/local_exposure.py",
+      "operators/rigify_fit.py"
+    ],
+    "requires": "Supply the body mesh, rig and any anatomical data used by the chosen operators.",
+    "input": "绑定骨架的 body.blend 与 bindings.json，名称来自 inspect，文件相对 JSON",
+    "output": "actor.blend、actor.glb、shot/production.mjs",
+    "next": [
+      "cloth",
+      "motion",
+      "scene"
+    ],
+    "example": {
+      "runtime": "shell",
+      "code": "animweaver assemble body.blend --parts bindings.json --out actor"
+    },
+    "bindings": {
+      "rig": "Body",
+      "body": "Torso",
+      "mounts": {
+        "face": {
+          "portrait": "head.blend",
+          "bone": "neck",
+          "fit": [
+            [
+              1,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              1,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              1,
+              0.8
+            ],
+            [
+              0,
+              0,
+              0,
+              1
+            ]
+          ]
+        }
+      },
+      "skins": {
+        "shirt": {
+          "object": "Tunic",
+          "reach": 0.03
+        }
+      },
+      "solved": {
+        "trim": {
+          "object": "Trim"
+        }
+      }
+    },
+    "mcp": [
+      "inspect_animation_asset",
+      "assemble_character",
+      "animation_runtime"
+    ],
+    "start": {
+      "command": "animweaver assemble body.blend --parts bindings.json --out actor",
+      "input": "绑定骨架的 body.blend 与 bindings.json，名称来自 inspect，文件相对 JSON",
+      "output": "actor.blend、actor.glb、shot/production.mjs",
+      "limit": "assemble 负责装配。可选的体形、独立肩胛、手臂避让与软组织流程见 BLENDER-MOTION.md，需 MakeHuman 同拓扑、Rigify 及配准肌肉图谱，在装配服饰前运行。",
+      "guide": "operators/BLENDER-MOTION.md"
+    }
+  },
+  "cloth": {
+    "title": "服装、裁片、缝合、动态内衬和接触",
+    "commands": [
+      "animweaver wear inputs.json new-wear",
+      "animweaver python build.py",
+      "animweaver blender build.py",
+      "animweaver inspect body.blend",
+      "animweaver inspect coat.npz"
+    ],
+    "guides": [
+      "operators/WEAR.md",
+      "operators/PERFORMANCE-FINISH.md",
+      "operators/SPACE.md",
+      "operators/BLENDER-MOTION.md",
+      "operators/ASSEMBLY.md"
+    ],
+    "modules": [
+      "operators/wear_project.py",
+      "operators/simon_cut.py",
+      "operators/sewn_project.py",
+      "operators/cloth_finish.py",
+      "operators/fitted_streetwear.py",
+      "operators/pile_binding.py",
+      "operators/tailored_layers.py",
+      "operators/shoulder_wrap.py",
+      "operators/strap_join.py",
+      "operators/weave_resolve.py",
+      "operators/surface_finish.py",
+      "operators/wear_capture.py",
+      "operators/wear_evidence.py",
+      "operators/wear_surface.py",
+      "operators/wear_bind.py",
+      "operators/paired_optics.py",
+      "operators/optics_mount.py",
+      "operators/limb_register.py",
+      "operators/limb_shell.py",
+      "operators/armhole.py",
+      "operators/costume_bind.py",
+      "operators/draped_yoke.py",
+      "operators/garment_motion.py",
+      "operators/garment_support.py",
+      "operators/guided_cloth.py",
+      "operators/moving_panels.py",
+      "operators/native_drape.py",
+      "operators/pattern_cut.py",
+      "operators/dressing.py",
+      "operators/inverse_cut.py",
+      "operators/sewn_motion.py",
+      "operators/shell_contact.py",
+      "operators/tailored_surface.py",
+      "operators/tailoring.py",
+      "operators/textile.py",
+      "operators/wardrobe.py",
+      "operators/body_bind.py",
+      "operators/blender_motion.py",
+      "operators/tube_drape.py",
+      "operators/garment_regions.py",
+      "operators/panel_cut.py",
+      "operators/worn_cage.py",
+      "operators/worn_surface.py"
+    ],
+    "input": "每个固定点逐帧的世界矩阵，第一帧为试衣姿态",
+    "output": "可传给 wardrobe.fasten 的相对变换，已模拟的网格填入 solved",
+    "next": [
+      "body",
+      "blender"
+    ],
+    "example": {
+      "runtime": "python",
+      "code": "import numpy as np\nfrom operators.wardrobe import relative_tracks\nm = np.stack([np.eye(4),np.eye(4)])\nm[1,2,3] = 0.1\ntracks = relative_tracks({\"belt\":m})"
+    },
+    "mcp": [
+      "inspect_animation_asset",
+      "assemble_character"
+    ],
+    "start": {
+      "command": "animweaver wear inputs.json new-wear",
+      "input": "前后视图、裁区、已标定人体和绑定信息的 inputs.json",
+      "output": "Wear.blend 和配准数据",
+      "limit": "当前自动分割适用于深色无袖外层，未求解纸样、闭合侧缝或布料自碰撞。",
+      "guide": "operators/WEAR.md"
+    }
+  },
+  "motion": {
+    "title": "骨骼、动作迁移、步态、抓握与接触",
+    "commands": [
+      "animweaver python build.py",
+      "animweaver blender build.py",
+      "animweaver preview shot/production.mjs",
+      "animweaver inspect body.blend"
+    ],
+    "guides": [
+      "skills/animweaver/references/motion.md",
+      "operators/RIG-RETARGET.md",
+      "operators/SPACE.md",
+      "operators/HAND_REACH.md"
+    ],
+    "modules": [
+      "three-controller.mjs",
+      "three-motion.mjs",
+      "three-rig-ops.mjs",
+      "three-surface-anchor.mjs",
+      "operators/rig-retarget.mjs",
+      "operators/morph-controls.mjs",
+      "operators/full_body.py",
+      "operators/stance.py",
+      "operators/footwork.py",
+      "operators/grip_ik.py",
+      "operators/pad_clearance.py",
+      "operators/contact_audit.py",
+      "operators/contact_chains.py",
+      "operators/impact.py",
+      "operators/hand_capture.py",
+      "operators/hand_reach.py",
+      "operators/held_response.py",
+      "operators/sheltered_contact.py",
+      "operators/contact_view.py",
+      "operators/kinetic_chain.py",
+      "operators/paired_motion.py",
+      "operators/strike_response.py",
+      "operators/rigify_targets.py"
+    ],
+    "mcp": [
+      "register_motion_reference",
+      "register_pose_reference",
+      "inspect_motion_reference",
+      "retarget_motion_reference",
+      "inspect_animation_asset",
+      "assemble_character"
+    ],
+    "resources": [
+      "reference-materials://schema/motion-reference"
+    ],
+    "input": "逐帧接触点世界坐标，默认 Z 轴向上",
+    "output": "相对首帧的滑移、抬起和下陷距离",
+    "next": [
+      "body",
+      "cloth",
+      "camera"
+    ],
+    "example": {
+      "runtime": "python",
+      "code": "from operators.body_bind import contact_drift\nreport = contact_drift([[[0,0,0]],[[0.01,0,0]]])"
+    },
+    "start": {
+      "command": "animweaver python build.py",
+      "input": "逐帧接触点世界坐标，默认 Z 轴向上",
+      "output": "相对首帧的滑移、抬起和下陷距离",
+      "limit": "此例测量接触。动作需已有表演数据或显式目标，抓握见 HAND_REACH.md。",
+      "guide": "skills/animweaver/references/motion.md"
+    }
+  },
+  "look": {
+    "title": "材质、灯光、纹理、表面传播和特效",
+    "commands": [
+      "animweaver blender build.py",
+      "animweaver preview shot/production.mjs"
+    ],
+    "guides": [
+      "KERNEL-GUIDE.md",
+      "operators/SPACE.md",
+      "operators/WEAR.md"
+    ],
+    "modules": [
+      "three-material-ops.mjs",
+      "three-render-pipeline.mjs",
+      "operators/studio.mjs",
+      "operators/surface_fields.py",
+      "operators/surface_transport.py",
+      "operators/finish.py",
+      "operators/surface_finish.py",
+      "operators/practical_light.py",
+      "operators/surface_negatives.py",
+      "operators/negative_resolve.py",
+      "operators/surface_imprint.py",
+      "operators/look_response.py",
+      "operators/weave-maps.mjs",
+      "operators/glow_export.py",
+      "operators/pocket_prop.py",
+      "operators/strip_bind.py",
+      "operators/strip_capture.py"
+    ],
+    "input": "相同空间下的顶点和三角形索引",
+    "output": "曲率、法线、脊线和凹谷，可用 surface_fields.publish 发布到等拓扑网格",
+    "next": [
+      "blender",
+      "scene"
+    ],
+    "example": {
+      "runtime": "python",
+      "code": "from operators.surface_fields import measure\nfields = measure([[0,0,0],[1,0,0],[0,1,0],[0,0,1]],[[0,2,1],[0,1,3],[0,3,2],[1,2,3]])"
+    },
+    "start": {
+      "command": "animweaver blender build.py",
+      "input": "相同空间下的顶点和三角形索引",
+      "output": "曲率、法线、脊线和凹谷，可用 surface_fields.publish 发布到等拓扑网格",
+      "limit": "此例分析几何场，不能恢复被遮挡的材质。",
+      "guide": "KERNEL-GUIDE.md"
+    }
+  },
+  "camera": {
+    "title": "运镜、轨迹、时间与镜头编排",
+    "commands": [
+      "animweaver preview shot/production.mjs"
+    ],
+    "guides": [
+      "KERNEL-GUIDE.md",
+      "PRODUCTION-GUIDE.md"
+    ],
+    "modules": [
+      "three-camera-ops.mjs",
+      "three-curves.mjs",
+      "three-trajectory.mjs",
+      "three-shot.mjs",
+      "three-shot-inspector.mjs",
+      "operators/ensemble_orbit.py"
+    ],
+    "input": "时间和镜头参数的关键帧，在 production.mjs 中导入",
+    "output": "可在 sample 回调中按秒采样的镜头参数",
+    "next": [
+      "scene",
+      "delivery"
+    ],
+    "example": {
+      "runtime": "production.mjs",
+      "code": "import {createScalarCurve3D} from 'animweaver/three-curves.mjs';\nconst focal = createScalarCurve3D([[0,35],[2,65]],{interpolation:'monotone'});\nconst mm = focal.valueAt(1);"
+    },
+    "start": {
+      "command": "animweaver preview shot/production.mjs",
+      "input": "已编排运镜的 production.mjs",
+      "output": "镜头预览",
+      "limit": "预览已有镜头。Blender 绕镜调用 ensemble_orbit.orbit。",
+      "guide": "KERNEL-GUIDE.md"
+    }
+  },
+  "blender": {
+    "title": "Blender 原生制作、模拟、烘焙与导出",
+    "commands": [
+      "animweaver doctor",
+      "animweaver blender build.py",
+      "animweaver inspect body.blend"
+    ],
+    "guides": [
+      "BLENDER-INTEGRATION.md",
+      "operators/BLENDER-MOTION.md"
+    ],
+    "modules": [
+      "operators/blender_motion.py",
+      "operators/body_bind.py",
+      "operators/native_drape.py",
+      "operators/character_io.py",
+      "authoring-runtime.mjs",
+      "operators/rigid_snapshot.py"
+    ],
+    "requires": "Blender on PATH or ANIMWEAVER_BLENDER",
+    "input": "原生 .blend 工程",
+    "output": "当前场景的对象、绑定、骨骼、动作、材质和帧区间",
+    "next": [
+      "body",
+      "scene"
+    ],
+    "example": {
+      "runtime": "shell",
+      "code": "animweaver inspect body.blend"
+    },
+    "mcp": [
+      "inspect_animation_asset",
+      "assemble_character",
+      "animation_runtime"
+    ],
+    "start": {
+      "command": "animweaver blender build.py",
+      "input": "自备 Blender Python 脚本与资产",
+      "output": "由脚本指定的工程或渲染",
+      "limit": "需要可用的 Blender。先确认工程对象和骨骼名称。",
+      "guide": "BLENDER-INTEGRATION.md"
+    }
+  },
+  "delivery": {
+    "title": "预览、音频、多镜头合成与交付",
+    "commands": [
+      "animweaver preview shot/production.mjs",
+      "animweaver render shot/production.mjs --out output --video"
+    ],
+    "guides": [
+      "PRODUCTION-GUIDE.md",
+      "AGENT-GUIDE.md",
+      "operators/ASSEMBLY.md"
+    ],
+    "modules": [
+      "production-host.mjs",
+      "render-film.mjs",
+      "render_io.py",
+      "film_export.py",
+      "operators/dual_master.py",
+      "scene_export.py",
+      "three-render-session.mjs",
+      "operators/shot_bridge.py",
+      "operators/fiber_composite.py"
+    ],
+    "mcp": [
+      "register_audio",
+      "create_film_project",
+      "revise_film_project",
+      "inspect_film_timeline",
+      "render_film_project",
+      "inspect_film_video",
+      "export_animweaver_scene",
+      "export_animweaver_project",
+      "import_animweaver_scene",
+      "import_animweaver_project"
+    ],
+    "requires": "Chromium for browser renders and FFmpeg for MP4",
+    "resources": [
+      "reference-materials://schema/film-project"
+    ],
+    "input": "已有镜头的 production.mjs",
+    "output": "MP4 和渲染报告",
+    "next": [
+      "camera"
+    ],
+    "example": {
+      "runtime": "shell",
+      "code": "animweaver render shot/production.mjs --out movie --video"
+    },
+    "start": {
+      "command": "animweaver render shot/production.mjs --out output --video",
+      "input": "已有镜头的 production.mjs",
+      "output": "MP4 和渲染报告",
+      "limit": "渲染 Canvas 或 Three.js 工程。Blender 镜头走原生渲染。",
+      "guide": "PRODUCTION-GUIDE.md"
+    }
+  }
+}

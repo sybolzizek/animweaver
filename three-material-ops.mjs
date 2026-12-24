@@ -27,15 +27,24 @@ export function isolateThreeInstanceMaterials3D(runtime, options) {
     const instance = runtime.instances.get(options.instance);
     if (!instance)
         throw new Error(`Three project instance ${options.instance} does not exist`);
-    const roots = options.nodes?.length
-        ? options.nodes.map(ref => {
-            if (ref.instance !== options.instance)
-                throw new Error(`Three material node ${ref.instance} leaves instance ${options.instance}`);
-            const object = resolveThreeNodeRef3D(runtime, ref);
-            assertInstanceNode(options.instance, object);
-            return object;
+    if (options.parts?.length && options.nodes?.length)
+        throw new Error('Select either parts or nodes to isolate materials');
+    const roots = options.parts?.length
+        ? options.parts.flatMap(role => {
+            const members = instance.parts.get(role);
+            if (!members)
+                throw new Error(`Unknown character part ${role}`);
+            return members;
         })
-        : [instance.root];
+        : options.nodes?.length
+            ? options.nodes.map(ref => {
+                if (ref.instance !== options.instance)
+                    throw new Error(`Three material node ${ref.instance} leaves instance ${options.instance}`);
+                const object = resolveThreeNodeRef3D(runtime, ref);
+                assertInstanceNode(options.instance, object);
+                return object;
+            })
+            : [instance.root];
     const meshes = collectMeshes(roots);
     if (!meshes.length)
         throw new Error(`Three material isolation for ${options.instance} contains no meshes`);

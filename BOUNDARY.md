@@ -1,15 +1,12 @@
-# Boundary
+# AnimWeaver scope
 
-The development focus is high-quality motion for 3D assets across geometry detail levels. Assets are inputs. This goal does not imply automatic rigging or successful motion on every unsupported input.
+AnimWeaver provides composable tools for making animation with an agent. Drawing, reference images, mesh construction, existing assets, animation, simulation, camera work and final compositing can enter at different stages. Projects retain their editable sources and original asset credits. Character design, style, sequencing and the choice of tools belong to the production.
 
-AnimWeaver maintains explicit project/asset references, native-object identity, ordered controllers, frame-exact shots, motion transfer and contact helpers, and reproducible preview/export. It composes native Three.js objects and external Blender operations.
+## Interfaces
 
-Three.js owns its scene, transforms, animation, skeletons, skinning, morphs, materials and rendering. Blender owns DCC state, constraints, simulation, baking and offline rendering. Existing assets can retain their native rigs, clips and editable source.
+- CLI, MCP and the skill share tools.json. An area points to commands, source modules and guides. Only names in the mcp field are direct MCP calls.
+- Canvas and Three.js share frame sampling, preview, inspection and export. Three.js retains its native objects, clips, materials and renderer.
+- Python operators run in the selected Python environment. Blender runs its own scripts, simulations, caches and rendering. Exchange native assets, baked motion or rendered frames deliberately between hosts.
+- The package includes portrait, surface, grooming, body, clothing and motion sources. Supply the data, rigs, models and external applications required by each operation.
 
-Experimental portrait fitting, grooming and material operators ship as source. See [portrait workflow](operators/portrait_run/PIPELINE.md) for external Blender, Python, model and lab dependencies. These optional experiments require separate assets and are excluded from the standard motion workflow.
-
-Optional surface_edit operators support local deformation of existing triangle meshes in external Python. They do not infer anatomy.
-
-Existing 2.5D/MCP compatibility remains. New development concentrates on action: coordination, weight, timing, support/contact, interaction, transfer and continuity. Agents choose the subject, style, action and production method; the kit imposes no shot template or required aesthetic workflow.
-
-Quality is assessed in rendered motion. Successful imports, finite matrices, correct contacts or an exported video establish specific technical facts, not convincing performance. Low-poly geometry can move well; detailed geometry can move badly.
+A starter project establishes an editable timeline. The chosen artwork and performance determine which rig, animation, simulation and finishing steps are needed. Evaluate the resulting frames and movement for the intended shot. A successful export alone establishes delivery.

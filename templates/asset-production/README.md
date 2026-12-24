@@ -8,7 +8,7 @@ reference-materials render ./production.mjs --out ./landscape --video --width 19
 reference-materials render ./production.mjs --out ./portrait --frames 90 --width 1080 --height 1920
 ```
 
-The example retains asset coordinates and uses native bounding-box framing to fit the chosen aspect ratio. The slow camera move is authored here; change or replace it. To play a source animation, explicitly add a clip to the shot in `project3d.json`, using the names in `asset-info.json` and the Project3D clip contract in the installed `KERNEL-GUIDE.md`.
+The example retains asset coordinates and uses native bounding-box framing to fit the chosen aspect ratio. The slow camera move is authored here; change or replace it. Each timed animation has a separate shot in `project3d.json`. The first plays automatically. Move another shot to the front to preview that take. Static assets retain the six-second camera move. For assembled characters, `asset-info.json` includes part roles and any reported material conversions.
 
 `openProductionProject3D` resolves URIs relative to the project and passes native Three objects to the existing runtime. With a supplied resource manifest, external buffers/textures are verified before parsing and loaded through Blob URLs containing those verified bytes. Changing an asset requires updating its hashes or staging a new project; there is no silent material repair, optimization or model generation.
 
