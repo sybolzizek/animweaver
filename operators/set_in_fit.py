@@ -308,6 +308,42 @@ def apply(points, grid, origin, step):
     return p + delta * sign
 
 
+def widen_shoulders(field, points, panels, *, yoke, extra_width):
+    """Add total shoulder ease in metres to a fitted set-in shell before binding.
+
+    Sample the existing fit in pattern space. The neck end of the shoulder
+    stays fixed and the sleeve head moves with the outer shoulder seam.
+    Fade down to the yoke on the torso, and to the armhole on the outer arm.
+    """
+    front, back, sleeve, _ = panels
+    ax, neck = _pair(front, back, sleeve)
+    if not ax < yoke < len(front) - 1:
+        raise ValueError("expected a yoke between armhole and shoulder")
+    p = apply(np.asarray(points)[front.ravel()], **field).reshape(*front.shape, 3)
+    tip, _, top = p[-1, -1]
+    run = tip - p[-1, neck, 0]
+    base = p[yoke, :, 2].max()
+    bottom = p[ax, -1, 2]
+    step = float(field["step"])
+    if run <= 4 * step or not bottom < base < top - 2 * step:
+        raise ValueError("shoulder landmarks are unresolved on this fit grid")
+    if not np.isfinite(extra_width) or not 0 <= extra_width <= run:
+        raise ValueError(
+            "expected total widening between zero and one shoulder seam run"
+        )
+
+    grid = field["grid"].copy()
+    origin = field["origin"]
+    x = origin[0] + np.arange(len(grid))[:, None, None] * step + grid[..., 0]
+    z = origin[2] + np.arange(grid.shape[2]) * step + grid[..., 2]
+    # Work in fitted coordinates so ease is additive even after contact limiting.
+    lateral = ramp(x, tip - run * (2 / 3), tip - 2 * step)
+    start = base + (bottom - base) * ramp(x, tip, tip + run / 2)
+    height = ramp(z, start, (base + top) / 2)
+    grid[..., 0] += 0.5 * extra_width * lateral * height
+    return dict(field, grid=grid)
+
+
 def contact_limit(field, points, faces, form, form_faces, *, fade=0.062):
     """Back off the common displacement volume only near new form intersections.
 

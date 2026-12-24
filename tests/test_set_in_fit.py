@@ -39,6 +39,37 @@ class JacketTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             fit.apply(v, field, np.zeros(3), 0)
 
+    def test_widen_on_fitted_shoulders_only(self):
+        front = np.arange(12).reshape(6, 2)
+        back = front + 12
+        back[-1] = front[-1]
+        sleeve = front[1:, -1][None, :]
+        panels = front, back, sleeve, sleeve
+        p = np.array(
+            [
+                [x, y, z * 0.05]
+                for y in (-0.05, 0.05)
+                for z in range(6)
+                for x in (0.08, 0.20)
+            ]
+        )
+        # Include the opposite seam tip and a sample on each sleeve cap.
+        p = np.vstack([p, [-0.2, -0.05, 0.25], [0.24, 0, 0.22], [-0.24, 0, 0.22]])
+        grid = np.zeros((30, 16, 30, 3), dtype="f")
+        grid[..., 0] = 0.005
+        field = dict(grid=grid, origin=np.array([0, -0.08, 0]), step=0.01)
+        before = fit.apply(p, **field)
+        wide = fit.widen_shoulders(field, p, panels, yoke=3, extra_width=0.02)
+        delta = fit.apply(p, **wide) - before
+        np.testing.assert_array_equal(fit.apply(p, **field), before)
+        np.testing.assert_allclose(delta[[11, -3, -2, -1], 0], [0.01, -0.01] * 2)
+        np.testing.assert_array_equal(delta[:, 1:], 0)
+        np.testing.assert_array_equal(delta[front[:4]], 0)
+        np.testing.assert_array_equal(delta[front[:, 0]], 0)
+        for invalid in (-0.02, float("nan"), 0.3):
+            with self.assertRaises(ValueError):
+                fit.widen_shoulders(field, p, panels, yoke=3, extra_width=invalid)
+
     def test_opening_is_not_fabric(self):
         # Parallel front/back strips, sewn at the top and armhole.
         front = np.arange(12).reshape(6, 2)
