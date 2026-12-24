@@ -1,0 +1,62 @@
+<svg xmlns:xlink="http://www.w3.org/1999/xlink" xmlns="http://www.w3.org/2000/svg" width="1200" height="190" viewBox="0 0 1200 190" role="img" aria-labelledby="title detail">
+  <title id="title">AnimWeaver</title>
+  <desc id="detail">3D animation tools for coding agents. Two motion curves cross a frame ruler.</desc>
+  <defs>
+    <linearGradient id="night" x2="1" y2=".2">
+      <stop stop-color="#10151e"/><stop offset=".62" stop-color="#151e2a"/><stop offset="1" stop-color="#222733"/>
+    </linearGradient>
+    <linearGradient id="gold">
+      <stop stop-color="#ed7939" stop-opacity="0"/><stop offset=".28" stop-color="#ff9b52"/><stop offset=".72" stop-color="#ffd991"/><stop offset="1" stop-color="#ff9450"/>
+    </linearGradient>
+    <linearGradient id="ice">
+      <stop stop-color="#79abc3" stop-opacity="0"/><stop offset=".32" stop-color="#87bace"/><stop offset=".85" stop-color="#d4e5ee"/><stop offset="1" stop-color="#74a2ba"/>
+    </linearGradient>
+    <pattern id="ticks" width="30" height="12" patternUnits="userSpaceOnUse" y="152">
+      <path d="M.5 0v9m10-9v4m10-4v4" stroke="#7891a9" stroke-opacity=".52"/>
+    </pattern>
+    <pattern id="grid" width="120" height="40" patternUnits="userSpaceOnUse" y="32">
+      <path fill="none" d="M.5 40V.5H120" stroke="#9bb4cc" stroke-opacity=".12"/>
+    </pattern>
+    <path id="strand" d="M594 128C742 128 754 46 840 46S977 125 1080 88Q1159 60 1248 -14"/>
+    <path id="swing" d="M606 47C738 18 755 126 840 126S973 39 1080 39Q1160 39 1250 111"/>
+  </defs>
+  <rect width="1200" height="190" rx="14" fill="url(#night)"/>
+  <g fill="none" stroke-linejoin="round" stroke-linecap="round" stroke-width="10">
+    <path stroke="#a7d1de" d="M66 64l31 66 31-66 18 41 24-56"/>
+    <path stroke="#10151e" stroke-width="20" d="M46 130l32-70 33 70"/>
+    <path stroke="#ffb36a" d="M46 130l32-70 33 70 14-30"/>
+    <path stroke="#a7d1de" d="M93 121l4 9 13-28"/>
+  </g>
+  <g font-family="Arial, Helvetica, sans-serif">
+    <text x="198" y="105" fill="#f8f5ed" font-size="66" font-weight="700" letter-spacing="-2">AnimWeaver</text>
+    <text x="201" y="140" fill="#b9c9d6" font-size="22" letter-spacing=".4">3D animation tools for coding agents</text>
+  </g>
+  <path fill="url(#grid)" d="M617 18h583v134H617z"/>
+  <path fill="url(#ticks)" d="M660 152h540v12H660z"/>
+  <path stroke="#6c8094" stroke-opacity=".5" d="M660 152h540"/>
+  <g font-family="monospace" font-size="12" text-anchor="middle" fill="#adbbcb">
+    <text x="720" y="178">00</text><text x="840" y="178" fill="#ffbf77">12</text>
+    <text x="960" y="178">24</text><text x="1080" y="178">36</text>
+  </g>
+  <g fill="none">
+    <g stroke="url(#ice)">
+      <use xlink:href="#swing" stroke-width="2.5"/>
+      <use xlink:href="#swing" opacity=".36" y="-5"/><use xlink:href="#swing" opacity=".2" y="-10"/>
+    </g>
+    <g stroke="url(#gold)">
+      <use xlink:href="#strand" stroke-width="4"/>
+      <use xlink:href="#strand" opacity=".64" y="6"/><use xlink:href="#strand" opacity=".44" y="11"/>
+      <use xlink:href="#strand" opacity=".29" y="16"/><use xlink:href="#strand" opacity=".18" y="21"/>
+    </g>
+    <path d="M840 11V154" stroke="#fdb362" opacity=".52"/>
+    <path d="M754 46h172m-3 0 3-3m-3 3 3 3" stroke="#ffc07c"/>
+  </g>
+  <g fill="#ffc07c">
+    <path d="M840 36l10 10-10 10-10-10zM833 11h14l-7 10z"/>
+    <circle cx="754" cy="46" r="3"/><circle cx="926" cy="46" r="3"/>
+    <circle cx="1080" cy="88" r="5" stroke="#19212c" stroke-width="2"/>
+  </g>
+  <g fill="#17202b" stroke="#bcdeec" stroke-width="3">
+    <circle cx="1080" cy="39" r="5"/><circle cx="840" cy="126" r="5"/>
+  </g>
+</svg>
