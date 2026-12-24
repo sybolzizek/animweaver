@@ -41,6 +41,12 @@ bpy.ops.render.render()
 
 This example assumes square pixels, a horizontal sensor fit and a single source camera. The [Blender check](../tests/check_clay_review.py) compares off-center projections against the original film and checks that linked meshes can receive independent materials.
 
+## Leather close-ups
+
+Leon’s jacket uses [garment_grain](../operators/garment_grain.py). The leather shader samples dye and grain from the garment’s three-dimensional rest coordinates. It measures wear along the actual seam meshes. The collar and fasteners keep their own materials.
+
+For the bent sleeve, `evaluate_folds` samples the posed mesh, relaxes overstretched edges and sharpens folds under compression. The paired-shell option requires matching outer and inner vertex order. Both layers receive the same offset and seam vertices stay pinned. `pose_copy` puts the sampled poses on a separate render mesh. The [Blender test](../tests/check_garment_grain.py) checks the grain coordinates, pose playback and shell spacing.
+
 ## Credits
 
 These are unofficial studies of characters from *Phantom Blade Zero*, *Final Fantasy VII*, *Cyberpunk 2077*, *Resident Evil 4* and *Street Fighter 6*. The respective owners retain their rights to the characters and designs. The code license covers the software. The source recordings and character files are not distributed here.
