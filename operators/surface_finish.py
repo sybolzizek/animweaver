@@ -286,10 +286,234 @@ def contact_finish(
     return out, report
 
 
+def _cage_points(obj):
+    """Sample the evaluated cage before its render-only modifier tail."""
+    import bpy
+    from .body_bind import rest_points
+
+    tail = []
+    for m in reversed(list(obj.modifiers)):
+        if m.type not in {
+            "SUBSURF",
+            "SOLIDIFY",
+            "WEIGHTED_NORMAL",
+            "NORMAL_EDIT",
+            "TRIANGULATE",
+        }:
+            break
+        if m.show_viewport:
+            tail.append(m)
+    try:
+        for m in tail:
+            m.show_viewport = False
+        ob = obj.evaluated_get(bpy.context.evaluated_depsgraph_get())
+        if len(ob.data.vertices) != len(obj.data.vertices):
+            raise ValueError("Changing carrier topology")
+        return rest_points(ob).astype(float)
+    finally:
+        for m in tail:
+            m.show_viewport = True
+
+
+def protect_visibility(
+    obj, source, views, *, radius=0.018, feather=0.030, stretch=None
+):
+    """Return the baked deformation locally towards the approved source.
+
+    Use matching source and dressed_motion copy at the reviewed pose. A
+    visibility veto supplies both covered and covering surface observations.
+    Inspect the replacement render and contacts before keeping the keys.
+    Inherit the layer strain budget relative to the uncorrected pose, allowing
+    existing deformation and preserving unmodified vertices.
+    """
+    from .garment_grain import _tri
+    from .garment_motion import _guard_strain, _topology
+
+    if (
+        not np.isfinite([radius, feather]).all()
+        or radius < 0
+        or feather <= 0
+        or obj == source
+        or obj.pass_index <= 0
+        or obj.pass_index != source.pass_index
+        or obj.type != "MESH"
+        or source.type != "MESH"
+        or len(obj.data.vertices) != len(source.data.vertices)
+        or len(obj.data.polygons) != len(source.data.polygons)
+        or any(
+            a.vertices[:] != b.vertices[:]
+            for a, b in zip(obj.data.polygons, source.data.polygons)
+        )
+    ):
+        raise ValueError("Expected a matching source and baked copy")
+    samples = [
+        p
+        for obs in views.values()
+        for r in obs.values()
+        if "occlusion" in r["veto"]
+        for index, points in r["issues"]["occlusion"]["world"].items()
+        if int(index) == obj.pass_index
+        for p in points
+    ]
+    if not samples:
+        return None, dict(moved=0)
+    if np.shape(samples) != (len(samples), 3) or not np.isfinite(samples).all():
+        raise ValueError("Invalid visibility observations")
+    before, now = _cage_points(source), _cage_points(obj)
+    tri = _tri(obj.data)
+    surfaces = [fields.surface_tree(x, tri) for x in (before, now)]
+    seeds = set()
+    for p in samples:
+        hit = min((tree.find_nearest(p) for tree in surfaces), key=lambda x: x[3])
+        if hit[3] <= radius + feather:
+            seeds.update(tri[hit[2]])
+    edges = np.asarray([e.vertices[:] for e in obj.data.edges])
+    dist = fields.edge_distance(now, edges, seeds)
+    delta = (before - now) * fields.field_range(dist, radius + feather, radius)[:, None]
+    size = np.linalg.norm(delta, axis=1)
+    if size.max() < 1.0e-7:
+        return None, dict(moved=0)
+    delta[size == 0] = (0, 0, 1)
+    q, _ = surface_relief.displace(now, tri, direction=delta, gain=size, min_ratio=0.25)
+    if stretch is None:
+        stretch = obj.get("aw_fit_stretch")
+    limited = 0
+    if stretch is not None:
+        if not np.isfinite(stretch) or stretch < 0:
+            raise ValueError("Invalid layer stretch budget")
+        topology = _topology(_tri(source.data), len(before))
+        a, b = topology[1].T
+        layer = dict(
+            edges=topology[1],
+            topology=topology,
+            rest=before,
+            stretch=stretch,
+            lock=size <= 1.0e-7,
+            lengths=np.linalg.norm(before[b] - before[a], axis=1),
+        )
+        limited = _guard_strain(now, q, layer, float(size.max()))
+    moved = np.linalg.norm(q - now, axis=1)
+    key, frame = _exposure_key(obj, "Restore visibility", q - now)
+    return key, dict(
+        strain_limited=limited,
+        moved=int((moved > 1.0e-7).sum()),
+        frame=frame,
+        peak_mm=float(moved.max() * 1000),
+    )
+
+
+def visible_clearance(obj, views, *, gap=0.003, reach=0.016, limit=0.009, slope=0.22):
+    """Propose a removable, one-exposure correction on a baked garment cage.
+
+    Pass review_take(... )["reports"][take] for the current frame. Use a
+    unique positive cover pass_index, world metres, and outward winding.
+    Only use for closed coverage, never decorative windows. Re-render to
+    verify, including the other views. Original key values stay untouched.
+    """
+    from .garment_grain import _tri
+    from .garment_motion import _Support, _topology
+    from .surface_stack import envelope
+
+    if (
+        not np.isfinite([gap, reach, limit, slope]).all()
+        or not 0 < gap <= limit <= reach
+        or slope <= 0
+        or obj.type != "MESH"
+        or obj.pass_index <= 0
+    ):
+        raise ValueError(
+            "Use a private baked layer with a positive ID and valid limits"
+        )
+    samples = [
+        p
+        for observation in views.values()
+        for region in observation.values()
+        for island in region["metrics"].get("windows", [])
+        if island["cover"] == obj.pass_index
+        for p in island["world"]
+    ]
+    if not samples:
+        return None, dict(samples=0, moved=0)
+    if np.shape(samples) != (len(samples), 3) or not np.isfinite(samples).all():
+        raise ValueError("Invalid world samples")
+    points = _cage_points(obj)
+    tri = _tri(obj.data)
+    if obj.matrix_world.to_3x3().determinant() < 0:
+        tri = tri[:, ::-1]
+    support = _Support(points, _topology(tri, len(points)))
+    _, distance, _, faces = support.sample(np.asarray(samples), reach, with_faces=True)
+    height = np.zeros(len(points))
+    hits = len(faces)
+    np.maximum.at(height, tri[faces].ravel(), np.repeat(gap + distance, 3))
+    if not height.any():
+        return None, dict(samples=len(samples), hits=hits, moved=0)
+    lift = envelope(points, tri, np.minimum(height, limit), slope)
+    q, info = surface_relief.displace(points, tri, gain=lift, min_ratio=0.6)
+    key, frame = _exposure_key(obj, "Visible clearance", q - points)
+    return key, dict(
+        samples=len(samples),
+        hits=hits,
+        moved=int(np.count_nonzero(lift)),
+        peak_mm=float(info["offset"].max() * 1000),
+        frame=frame,
+    )
+
+
+def _exposure_key(obj, name, world_delta):
+    import bpy
+    from .garment_grain import _fold_peak, _read
+    from .take_lead import _curves
+
+    if (
+        obj.data.users != 1
+        or not obj.data.shape_keys
+        or not obj.data.shape_keys.use_relative
+        or any(
+            m.type
+            not in {
+                "SUBSURF",
+                "SOLIDIFY",
+                "WEIGHTED_NORMAL",
+                "NORMAL_EDIT",
+                "TRIANGULATE",
+            }
+            for m in obj.modifiers
+        )
+    ):
+        raise ValueError("Use a private baked layer")
+    inv = np.linalg.inv(np.asarray(obj.matrix_world)[:3, :3])
+    key = obj.shape_key_add(name=name, from_mix=False)
+    scene = bpy.context.scene
+    frame = scene.frame_current + scene.frame_subframe
+    try:
+        delta = world_delta @ inv.T
+        basis = _read(key.relative_key.data, "co")
+        key.data.foreach_set("co", (basis + delta).astype("f").ravel())
+        begin, end = frame - 1, frame + 1
+        animation = obj.data.shape_keys.animation_data
+        if animation and animation.action:
+            for curve in _curves(animation.action):
+                for point in curve.keyframe_points:
+                    time = point.co.x
+                    if begin < time < frame - 1.0e-4:
+                        begin = time
+                    if frame + 1.0e-4 < time < end:
+                        end = time
+        _fold_peak(key, begin, frame, end)
+        key.value = 1.0
+        obj.data.update()
+    except Exception:
+        obj.shape_key_remove(key)
+        raise
+    return key, frame
+
+
 def audit_layers(scene, support, layers, frames):
     """BVH intersections after evaluation, in world space. Restore the timeline."""
     import bpy
     from mathutils.bvhtree import BVHTree
+    from .blender_motion import _restore_frame
+    from .shot_clock import set_source_time
 
     def evaluated(o):
         ob = o.evaluated_get(graph)
@@ -299,16 +523,12 @@ def audit_layers(scene, support, layers, frames):
             [p.vertices[:] for p in me.polygons],
         )
 
-    original = scene.frame_current
-    fraction = scene.frame_subframe
     result = {}
     layers = list(layers)
-    try:
+    with _restore_frame(scene):
         for k in frames:
-            scene.frame_set(k)
+            set_source_time(scene, k)
             graph = bpy.context.evaluated_depsgraph_get()
             tree = evaluated(support)
             result[k] = {o.name: len(tree.overlap(evaluated(o))) for o in layers}
-    finally:
-        scene.frame_set(original, subframe=fraction)
     return result

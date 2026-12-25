@@ -1,5 +1,44 @@
 # Native Blender simulation and motion delivery
 
+## Review the dressed actor in motion
+
+Start from the active scene, a neutral upright frame in world metres (+Z up,
+−Y forward) and a uniformly spaced set of source times. Use single-sided
+outward cages with fixed topology. Supply hair root indices from the groom.
+
+```python
+from operators.body_bind import dressed_motion
+from operators.surface_finish import audit_layers
+
+copies, report = dressed_motion(scene, body, [
+    dict(name="coat", obj=coat, gap=.004),
+    dict(name="locks", obj=cards, kind="hair", pins=roots),
+], times, rest_frame=neutral)
+checks = audit_layers(scene, copies["body"], [copies["coat"], copies["locks"]], times)
+hair_checks = audit_layers(scene, copies["coat"], [copies["locks"]], times)
+```
+
+The source stays visible. Isolate one revision for rendering, including
+accessories. The copies keep trailing render modifiers. The trunk response
+estimates volume from capped skin patches and stretch projected along rest
+fibres. Supply a zero-to-one vertex mask to exclude unrelated surfaces.
+Use `body_options` for stature, displacement limit and strength. Inspect
+`report["trunk"]` for signed relative volume errors and flips.
+
+`garment_motion.fit_layers` applies lag, ordered contacts and local strain
+limits. A layer can name earlier colliders. For guides, supply points
+shaped [time, strand, knot, 3] directly to that operator. Roots stay fixed.
+Read the residuals in `report["layers"][name]["frames"]`, especially pinned
+conflicts, strain_limited, and remaining triangle pairs. The solver can
+trade clearance for strain limits. It omits swept and self collisions.
+Evaluate again after subdivision and thickness. Viewport and render levels
+must match to make the evaluated BVH counts comparable.
+
+For an optional still candidate, `groom_finish.card_fibres(cards, collection)`
+follows open quad strips on the current evaluated surface. Keep the cards
+as backing. Regenerate the fibres when the cards deform. Compare each
+candidate in the delivery cameras using the procedure in [SPACE.md](SPACE.md).
+
 ## Vary body shape, then drive a free reach
 
 This optional branch precedes wardrobe fitting. It works on a metre-scale Z-up, -Y facing MakeHuman body with Section fit and a basic Rigify FK rig. Begin with an unanimated neutral skin or an existing clip parked at a neutral frame. Use a copy without baked tissue keys. Preserve the original action for lower-body motion. This authoring path takes over the action for a stationary stance.
@@ -269,7 +308,8 @@ paired_motion.shared_anchor 接收世界坐标、两条链的可达半径和各�
 - 对背击等需要覆盖受击者的镜头，`fight_exposure.finish` 的 drive 模式可显式开启 `brush=True`。墨迹沿投影方向铺展，可用事件字段 brush_angle 指定从画面向右顺时针计的弧度。用无特效渲染检查接触。需要冲击模糊时，在落字之前调用 `impact_finish.zoom_exposure`，travel 表示曝光期间的相对推进量。
 - `surface_grip.apply` 根据对方颈侧表面确定手腕和指节。拇指外展由 thumb_opposition 控制。输入骨架必须包含实际手指链。通过 `screen_performance.fit_insert` 拟合局部机位时，各关键帧应有对应的可见点和权重。拟合好的镜头设置 Shot.pinned，避免二次单点追踪覆盖构图。
 - 要单独核对透视，可先用 `screen_performance.fit_view(tracks, shot, frame, marks, vectors=...)` 联合求解机位、画面倾角、取景范围与焦距。marks 为点名到 (u, v, 权重) 的映射，左上为原点。vectors 接收 (起点名, 终点名, Δu, Δv, 权重)，例如眼线和腰到眼睛的投影。选用不同深度的点，给遮挡点低权重。view 可传 (主体指向镜头的世界方向, 权重)。返回单个 Shot 关键帧，原表演不变。用 `impact_lens.direct` 重新投影接触特效，再用 `ensemble_orbit.key_window` 将指定范围的相机采样写入原四元数相机。若自由手需要另行调整，保留一张只改机位的同帧对照，禁止重定位承受接触约束的手。
-- 在 Blender 中用 `contact_window.contain` 校验同一镜头里的眼线和指尖边界。需要压低毛领等柔性配件时，选取稳定接触帧，用 `contact_window.deflect_detail` 在求值网格上作遮挡检测并生成受压形键。仅限两端有硬切、接触区域稳定的短段落。重新提取遮罩后检查有无指节穿插，射线统计只覆盖传入的配件。
+- 慢放镜头用 `shot_clock.take_samples` 取得实际曝光时刻，交给 `contact_view.clear_insert` 查遮挡、`contact_window.contain` 校验眼线和指尖边界。两者均保留小数时刻。相机同一通道上不同关键帧应间隔超过 0.01 帧，避免写入时合并。
+- 需要压低毛领等柔性配件时，选取稳定接触帧，用 `contact_window.deflect_detail` 在求值网格上作遮挡检测并生成受压形键。测量可用小数帧，压力区间两端仍用整数帧。仅限两端有硬切、接触区域稳定的短段落。重新提取遮罩后检查有无指节穿插，射线统计只覆盖传入的配件。
 
 ### 遮挡下的双手与转身背击
 
@@ -451,12 +491,16 @@ Inspect goal_report for final vector errors, margin for support and residual for
 
 1. 保留原始绑定和表情笼，在副本中将 MH 骨架切到 REST，调用 `athlete_fit.build(rig, body, skin, layers)`。body 是含原始形态键和权重的载体，skin 是细分后的统一渲染表面。layers 传入需要跟随胸腰的衣片和饰品。函数同时写入基础形体、肌肉区域属性和细分后的几何起伏，每个副本只执行一次。服装尺寸变化后用 `bound_trim.necklace` 在更新后的表面重新定位贴身链条，再恢复姿态。用正侧面和同材质截面核对，不能从输入系数推算实际围度。
 2. 先在动作时钟上执行 `spinal_arc.articulate(tracks, rest, curve, free=free)`。曲线各列依次为时间、伸展角、转向角、扩胸量和腹部收紧量，角度单位为度，两项强度范围均为 0 到 1。接触期 free 取 0，转身放手时可渐变至 1。返回的第二项是两腕可达误差。掌部姿态更新后再用 `hand_projection.flex_digits` 处理末节。把第一项的最后两列传给 Blender 侧的 `spinal_arc.attach`，按烘焙顺序写入胸腹形态键。`hand_relief.apply` 在载体上添加手背形态键和材质细节。
-3. 手腕没有偏离目标仍可能出现悬空。需要贴合时，在 FK 烘焙完成之后调用 `pad_contact.project(scene, rig, hand, target, frames, influence, side="L")`。hand 传实际渲染皮肤，target 传对方已变形、法线向外的表面。使用连续帧，进入与离开时权重平滑降到 0。保持拇指相对手掌的姿态与其他指的远端弯曲，求解腕部和近端两节。返回值是平滑前的局部估计，仍需重新取样最终网格。最近点不等于稳定接触，尤其要复核指间穿插和被遮住的指腹。
+3. 在 FK 烘焙后调用 `pad_contact.project(scene, rig, hand, target, frames, influence, side="L", details=True)`。hand 传顶点顺序稳定的蒙皮，target 传已变形、法线向外的表面，场景单位为米。时间步长为一帧，进入与离开时权重平滑降到 0。保持拇指和其余四指的末节弯曲，求解腕部和近端两节。
+   - 看 `measured_mm`，它是平滑、加权、写入骨骼后从同一批指腹顶点重测的最小有符号间距。1–4 对应食指到小指，正值表示间隙，负值表示压入。对照初始值 `baseline_mm` 和求解估计 `candidate_mm`。`missing` 中的手指缺少采样，需检查蒙皮。省略 `details` 时只返回各帧实测值。
+   - 默认 `max_penetration_mm=0.1`。若穿透超限且比初始更深，先在该帧按原权重取消平滑重测，仍超限就撤回该帧的手部校正。`guarded` 记录触发保护的手指，`applied_influence` 为最终权重。设为 `None` 可仅复测。撤回可能恢复原有悬空或穿插，仍需查看前后帧和指间接触。
 4. 换体型后重新计算每个活动帧的遮罩。需要瞬间冲满画面的背击时，在 `fight_exposure.finish` 的 drive 段打开 `brush` 和 `engulf`。保留一版无合成画面，分别检查接触、亮度峰值、轮廓恢复和音效落点。
 
 ### 给已烘焙的双人镜头接前奏
 
-1. 先在原时钟上做局部姿势和摄影机联解。用 `gesture_window.fit_window` 输入同一取景框的观测点、手背朝向和胸廓方向。将输出的局部关节旋转与 `ensemble_orbit.key_window` 的镜头一起写回。保留窗外验证帧，比较相机、焦距和骨架，避免只调相机造成错觉。
+1. 先用 `gesture_window.fit_window` 在原时钟上联解局部姿势和摄影机。每个观测时刻提供至少四个同一画幅的 `[u, v, weight]` 点，左上角为原点。把眼睛、肘腕和掌根一起作为参照。输入如 `finger3.pip.L`、`finger3.dip.L`、`finger3.tip.L` 可联解对应手指的展开与三节弯曲。默认只调整有观测的食指至小指。左手持道具时传 `free_hands=("R",)` 保留左手手指的局部旋转，腕部仍可移动。镜头用 `ensemble_orbit.key_window` 写回。
+   - `report[t]["residuals"]` 按点返回初始和写回骨骼重新投影后的误差，乘画面高度得到像素。默认 `max_regression=0.002` 限制每个观测点可新增的误差。`guarded` 列出触发回退的点。冲突时保留满足限制的整身和镜头修正，再单独求解手指。仍要检查最大剩余误差，尤其是互相矛盾的目标。这个限制仅对观测时刻生效。
+   - 烘焙时保持相同的画幅、无偏移的透视相机、竖向传感器尺寸（默认 24 mm）和四元数旋转。`partner_capture.drive` 的时刻与 `ensemble_orbit.key_window` 首列一致。写入前由 `shot_clock.key_times` 检查重复时刻和过密键。密集观测可在较疏的关键帧之间读取。设置 `ANIMWEAVER_BLENDER` 后运行 `python -m pytest -q tests/test_gesture_window.py`，在新建骨架和运动镜头上对照 Blender 的指尖投影。
 2. 对采用 `portrait_socket` 的双载体角色，在身体定型后调用 `cervical_fit.apply(scene)`。它从肩宽、锁骨与接缝求出颈部坐标，重贴衣领和挂饰，用左右骨段的相对运动驱动颈侧起伏。脸和下颌保持原绑定。顺序为贴合、`groom_balance.apply(scene, beats=...)`、平移动画、`groom_balance.lead(scene, tracks)`、`groom_balance.ground(scene)`。beats 以平移前的 Blender 帧为准。未绑定的纯角色工程只需前两步。发丝触地按水平支撑面计算。
 3. 用 `combat_clock` 保留命中帧，`partner_motion.solve_pair` 得到两人轨迹。连续翻转可接 `floor_rotation.layer`。明确进入、承重、左右脚和对手标记。骨骼到位只能说明目标可达。接触间距须在穿鞋、穿衣且已摆姿势的网格上测量。
 4. 在专用镜头副本中调用 `take_lead.prepend`。它平移活动动作的关键帧与时间标记，借用指定双人镜头的可见性和灯光，再以 `partner_capture.drive(..., replace=False)` 写入前段。适用普通关键帧动作，不处理 NLA、动力学缓存、按绝对帧数写的驱动表达式、序列编辑器或声音偏移。`take_lead.ringside` 使用竖向传感器和四元数相机，输出按画幅归一化的轨迹。用 `action_trail.trace` 在镜头切点以内绘制随动笔触。

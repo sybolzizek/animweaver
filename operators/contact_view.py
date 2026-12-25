@@ -1,5 +1,6 @@
 """Camera moves about a contact or a visible point on an evaluated surface."""
 import math
+from .shot_clock import key_times, set_source_time
 
 
 def _around(frozen, center, angle):
@@ -58,19 +59,20 @@ def clear_insert(scene, camera, socket, sources, occluders, frames, *,
     """Orbit around the socket without changing its image position or focus.
     Search one offset for a whole cut, testing a disk along the effect at each
     exposure. Only unobstructed rays before the target count. Scene units in m.
+    Fractional exposures are allowed if distinct camera keys stay >0.01 frames apart.
     """
     import bpy
     from mathutils import Vector
     from mathutils.bvhtree import BVHTree
-    frames = tuple(frames)
-    if not frames or not occluders or increments < 1 or margin < 0 or max_orbit < 0:
+    frames = key_times(frames, (camera, ('location', 'rotation_quaternion')))
+    if not occluders or increments < 1 or margin < 0 or max_orbit < 0:
         raise ValueError('Invalid contact insert or margin')
     if camera.rotation_mode != 'QUATERNION' or camera.constraints:
         raise ValueError('Bake the camera first')
     offsets = {v for t in range(0,max_orbit+1,increments) for v in (-t,t)}
     poses = {}
     for f in frames:
-        scene.frame_set(f)
+        set_source_time(scene, f)
         dg = bpy.context.evaluated_depsgraph_get()
         frozen = camera.evaluated_get(dg).matrix_world.copy()
         center = socket.matrix_world.translation.copy()
@@ -93,7 +95,7 @@ def clear_insert(scene, camera, socket, sources, occluders, frames, *,
             raise ValueError(('No continuously visible insert',f))
     selected = min(offsets,key=lambda v:(abs(v),v))
     for f,views in poses.items():
-        scene.frame_set(f)
+        set_source_time(scene, f)
         old = camera.rotation_quaternion.copy()
         camera.matrix_world = views[selected]
         camera.rotation_quaternion.make_compatible(old)

@@ -37,6 +37,39 @@ def remap_value(socket, gain, bias=0):
     return source(socket)
 
 
+def response_material(material, *, diffuse=1.0, gloss=1.0):
+    """A reversible proposal. Keep input textures, tangent space and bump chains."""
+    from math import isfinite
+
+    if not all(isfinite(x) and x > 0 for x in (diffuse, gloss)):
+        raise ValueError("Expected positive gains")
+    if not material.node_tree or not any(
+        n.type == "BSDF_PRINCIPLED" for n in material.node_tree.nodes
+    ):
+        raise ValueError("Expected a Principled BSDF surface")
+    candidate = material.copy()
+    tree = candidate.node_tree
+    for bs in list(tree.nodes):
+        if bs.type != "BSDF_PRINCIPLED":
+            continue
+        if diffuse != 1:
+            base = bs.inputs["Base Color"]
+            n = node(
+                tree,
+                "MixRGB",
+                Fac=1.0,
+                Color1=source(base),
+                Color2=(diffuse, diffuse, diffuse, 1.0),
+            )
+            n.blend_type = "MULTIPLY"
+            tree.links.new(n.outputs[0], base)
+        if gloss != 1:
+            for key in ("Specular IOR Level", "Sheen Weight", "Coat Weight"):
+                remap_value(bs.inputs[key], gloss)
+            remap_value(bs.inputs["Roughness"], gloss**-0.20)
+    return candidate
+
+
 def field(t, stretch, freq, warp):
     n = node(t, "VectorMath")
     n.operation = "MULTIPLY"
@@ -82,7 +115,7 @@ def bundles(mat, pigment, spread=0.23):
     p.inputs["Radial Roughness"].default_value = 0.36
 
 
-def enable_passes(layer):
+def enable_passes(layer, *, review=False):
     for key in (
         "normal",
         "diffuse_color",
@@ -93,9 +126,12 @@ def enable_passes(layer):
         "glossy_color",
     ):
         setattr(layer, "use_pass_" + key, True)
+    if review:
+        for key in ("object_index", "position", "uv"):
+            setattr(layer, "use_pass_" + key, True)
 
 
-def save_passes(scene, path):
+def save_passes(scene, path, *, full_precision=False):
     import bpy
 
     cfg = scene.render.image_settings
@@ -109,7 +145,7 @@ def save_passes(scene, path):
         if old[0] is not None:
             cfg.media_type = "MULTI_LAYER_IMAGE"
         cfg.file_format = "OPEN_EXR_MULTILAYER"
-        cfg.color_depth = "16"
+        cfg.color_depth = "32" if full_precision else "16"
         bpy.data.images["Render Result"].save_render(str(path), scene=scene)
     finally:
         if old[0] is not None:
@@ -117,7 +153,7 @@ def save_passes(scene, path):
         cfg.file_format, cfg.color_depth, cfg.color_mode = old[1:]
 
 
-def read_response(path):
+def read_response(path, *, layer=None):
     import OpenImageIO as oi
 
     im = oi.ImageInput.open(str(path))
@@ -127,8 +163,19 @@ def read_response(path):
     try:
         k = 0
         while im.seek_subimage(k, 0):
-            name = im.spec().channelnames[0].rsplit(".", 2)[-2]
-            parts[name] = im.read_image()[:, :, :3]
+            channels = im.spec().channelnames
+            prefix, name, _ = channels[0].rsplit(".", 2)
+            if layer is None or layer == prefix:
+                if name in parts:
+                    raise ValueError("Multiple view layers, specify layer by name")
+                pixels = im.read_image()
+                # OIIO can sort UV.A before UV.U. Never assume storage order.
+                order = {"UV": "UV", "Normal": "XYZ", "Position": "XYZ"}.get(name)
+                if order:
+                    axes = [c.rsplit(".", 1)[1] for c in channels]
+                    parts[name] = pixels[:, :, [axes.index(c) for c in order]]
+                else:
+                    parts[name] = pixels[:, :, :3]
             k += 1
     finally:
         im.close()

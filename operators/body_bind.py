@@ -312,21 +312,171 @@ def bind_section(obj, rig, bones, stations, axis=(0, 0, 1)):
 def guides(obj, frames, *, indices=None):
     """Sample evaluated world coordinates without changing the caller's frame."""
     import bpy
+    from .blender_motion import _restore_frame
+    from .shot_clock import set_source_time
 
     scene = bpy.context.scene
-    old = scene.frame_current, scene.frame_subframe
     samples = []
-    try:
+    with _restore_frame(scene):
         for f in frames:
-            scene.frame_set(f)
+            set_source_time(scene, f)
             ev = obj.evaluated_get(bpy.context.evaluated_depsgraph_get())
             if len(ev.data.vertices) != len(obj.data.vertices):
                 raise ValueError("Changing guide topology")
             world = rest_points(ev)
             samples.append(world if indices is None else world[indices])
-    finally:
-        scene.frame_set(old[0], subframe=old[1])
     return np.stack(samples)
+
+
+def dressed_motion(
+    scene,
+    body,
+    layers,
+    frames,
+    *,
+    rest_frame=0,
+    mask=None,
+    body_options=None,
+    **fit_options,
+):
+    """Bake body tissue, ordered cloth and pinned hair meshes to separate copies.
+
+    Supply the active scene, an upright rest exposure in world metres (+Z up,
+    -Y forward), and uniformly spaced increasing source times. Each layer is
+    a fit_layers specification with obj in place of points, rest and faces.
+    Hair requires root vertex indices in pins. body_options accepts stature,
+    limit and strength. fps overrides the derived samples per second.
+
+    Evaluate the fixed-topology cage, retaining final subdivision, solidify
+    and normal modifiers on copies. Reports describe the cage. Sources keep
+    their original visibility, so isolate the returned objects for rendering.
+    """
+    import bpy
+    from .blender_motion import _delivery_scope, _mesh_samples, _restore_frame
+    from .garment_grain import _tri, pose_copy
+    from .garment_motion import fit_layers
+    from .shot_clock import set_source_time
+    from .tissue_contact import TrunkResponse
+
+    times = tuple(map(float, frames))
+    rest_frame = float(rest_frame)
+    step = times[1] - times[0] if len(times) > 1 else 1.0
+    if (
+        not times
+        or not np.isfinite((*times, rest_frame)).all()
+        or np.any(np.diff(np.asarray(times, "f")) <= 1.0e-4)
+        or not np.allclose(np.diff(times), step, rtol=1.0e-5, atol=1.0e-7)
+    ):
+        raise ValueError("Expected uniformly spaced increasing source times")
+    fit_options.setdefault("fps", scene.render.fps / scene.render.fps_base / step)
+    objects = {"body": body}
+    specs = [dict(layer) for layer in layers]
+    for spec in specs:
+        name = spec["name"]
+        if not isinstance(name, str) or not name or name in objects:
+            raise ValueError("Expected distinct layer names other than 'body'")
+        objects[name] = spec.pop("obj")
+    if scene != bpy.context.scene or len(set(objects.values())) != len(objects):
+        raise ValueError("Use distinct mesh objects in the active scene")
+
+    topology, faces, tails = {}, {}, {}
+    points, matrices = {}, {}
+    render = {"SUBSURF", "SOLIDIFY", "WEIGHTED_NORMAL", "NORMAL_EDIT", "TRIANGULATE"}
+    for name, obj in objects.items():
+        if (
+            obj.type != "MESH"
+            or obj.mode != "OBJECT"
+            or obj.name not in bpy.context.view_layer.objects
+        ):
+            raise ValueError(
+                f"{name}: expected a mesh in object mode in the current view layer"
+            )
+        topology[name] = _mesh_samples(obj.data)[1]
+        faces[name] = _tri(obj.data)
+        tails[name] = []
+        for mod in reversed(list(obj.modifiers)):
+            if mod.type not in render:
+                break
+            tails[name].append((mod, mod.show_viewport))
+        points[name] = np.empty((len(times) + 1, len(obj.data.vertices), 3))
+        matrices[name] = np.empty((len(times) + 1, 4, 4))
+
+    copies = {}
+    with _restore_frame(scene), _delivery_scope() as created:
+        try:
+            for tail in tails.values():
+                for mod, visible in tail:
+                    if visible:
+                        mod.show_viewport = False
+            for i, time in enumerate((rest_frame, *times)):
+                set_source_time(scene, time)
+                graph = bpy.context.evaluated_depsgraph_get()
+                for name, obj in objects.items():
+                    evaluated = obj.evaluated_get(graph)
+                    xyz, indices = _mesh_samples(evaluated.data)
+                    if indices != topology[name]:
+                        raise ValueError(
+                            f"{name}: topology changed at source time {time}"
+                        )
+                    m = np.asarray(evaluated.matrix_world)
+                    matrices[name][i] = m
+                    points[name][i] = (
+                        np.asarray(xyz).reshape(-1, 3) @ m[:3, :3].T + m[:3, 3]
+                    )
+        finally:
+            for tail in tails.values():
+                for mod, visible in tail:
+                    if mod.show_viewport != visible:
+                        mod.show_viewport = visible
+
+        for name, track in matrices.items():
+            det = np.linalg.det(track[:, :3, :3])
+            if not np.isfinite(det).all() or (det * det[0] <= 0).any():
+                raise ValueError(f"{name}: singular transform or changing winding")
+            if det[0] < 0:
+                faces[name] = faces[name][:, ::-1]
+        options = dict(body_options or {})
+        solver = TrunkResponse(
+            points["body"][0],
+            faces["body"],
+            mask=mask,
+            stature=options.pop("stature", None),
+        )
+        trunk = []
+        for pose in points["body"][1:]:
+            corrected, reading = solver(pose, **options)
+            pose[:] = corrected
+            trunk.append(reading)
+        for spec in specs:
+            name = spec["name"]
+            spec.update(
+                rest=points[name][0], points=points[name][1:], faces=faces[name]
+            )
+        fitted, report = fit_layers(
+            points["body"][1:], faces["body"], specs, **fit_options
+        )
+        fitted["body"] = points["body"][1:]
+        report.update(frames=list(times), rest_frame=rest_frame, trunk=trunk)
+        for name, obj in objects.items():
+            # The copy inherits the source object's animated parent and TRS.
+            # Undo the evaluated object transform separately for every pose.
+            inv = np.linalg.inv(matrices[name][1:])
+            local = (
+                fitted[name] @ inv[:, :3, :3].transpose(0, 2, 1) + inv[:, None, :3, 3]
+            )
+            target = pose_copy(
+                scene,
+                obj,
+                dict(zip(times, local)),
+                keep_tail=len(tails[name]),
+                interpolate=True,
+            )
+            created.extend((("mesh", target.data), ("object", target)))
+            target.hide_render = False
+            if name in report["layers"]:
+                target["aw_fit_stretch"] = report["layers"][name]["stretch"]
+            copies[name] = target
+    return copies, report
 
 
 def contact_drift(samples, normal=(0, 0, 1)):

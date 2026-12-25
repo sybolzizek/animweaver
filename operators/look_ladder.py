@@ -1,5 +1,37 @@
 """Non-destructive material isolation for still-render comparisons."""
+
 from contextlib import contextmanager
+
+
+@contextmanager
+def isolate_revisions(pairs, rollback):
+    """Switch only the implicated pass IDs to their verified carriers.
+
+    Map each positive pass index to (original objects, proposed objects).
+    Both sets must include their own dependent trims, fibres and attachments.
+    Material-only revisions may instead use isolate_surface_layers.
+    """
+    rollback = set(rollback)
+    if rollback.difference(pairs):
+        raise ValueError("Missing original for a blocked layer")
+    restore = {}
+    try:
+        for index, (base, edited) in pairs.items():
+            if index <= 0 or not base or not edited:
+                raise ValueError("Each pass needs two nonempty revisions")
+            for objects, hide in (
+                (base, index not in rollback),
+                (edited, index in rollback),
+            ):
+                for obj in objects:
+                    if obj.pass_index != index or obj in restore:
+                        raise ValueError("Pass index mismatch or duplicate carrier")
+                    restore[obj] = obj.hide_render
+                    obj.hide_render = hide
+        yield
+    finally:
+        for obj, state in restore.items():
+            obj.hide_render = state
 
 
 @contextmanager

@@ -32,15 +32,16 @@ def clearance(tree, points, axis, reach=0.65):
 
 def probes(scene, frames, tools, targets, axis):
     import bpy
+    from .blender_motion import _restore_frame
+    from .shot_clock import set_source_time
     from .tailoring import collision_surface
 
     if not targets or not tools or not all(tools.values()):
         raise ValueError("Expected mesh targets and tools")
-    initial = scene.frame_current, scene.frame_subframe
     out = []
-    try:
+    with _restore_frame(scene):
         for frame in frames:
-            scene.frame_set(int(frame))
+            set_source_time(scene, frame)
             tree = collision_surface(targets)
             graph = bpy.context.evaluated_depsgraph_get()
             samples = {}
@@ -52,8 +53,6 @@ def probes(scene, frames, tools, targets, axis):
                     points.extend(mat @ v.co for v in evaluated.data.vertices)
                 samples[name] = clearance(tree, points, axis)
             out.append(samples)
-    finally:
-        scene.frame_set(initial[0], subframe=initial[1])
     return out
 
 

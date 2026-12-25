@@ -1,5 +1,40 @@
 # 空间算子实验
 
+## 多机位终渲反馈
+
+使用固定的镜头、帧、灯光、色彩管理、采样种子和分辨率。每个受检部件设置独立的正整数 `pass_index`，各候选保持一致。先保存原装配。身体、服装和发片可用 [dressed_motion](BLENDER-MOTION.md) 生成带动作的候选副本。
+
+Blender 中启用 Cycles，在同一次曝光保存显示用 PNG 和全精度多层 EXR。使用单一视图层，保持合成前后的像素位置一致。
+
+```python
+from operators import look_response
+look_response.enable_passes(bpy.context.view_layer, review=True)
+scene.render.image_settings.file_format = "PNG"
+scene.render.filepath = str(png)
+bpy.ops.render.render(write_still=True)
+look_response.save_passes(scene, exr, full_precision=True)
+```
+
+外部 Python 需要 NumPy、SciPy、OpenCV 和 OpenImageIO。按拍摄意图预先指定目标范围。下例中的 `under` 只适合应连续覆盖的区域，有镂空、纽孔或透视材料时应限制检查蒙版或省略该项。
+
+```python
+from operators.surface_edit import review_take
+rules = dict(
+    skin=dict(index=1, under=2),
+    coat=dict(index=2, texture=True, targets=dict(spec_share=(.2, .4))),
+    eyes=dict(index=4, limits=dict(occlusion=.03)),
+)
+takes = {k: {v: (root/f"{k}-{v}.png", root/f"{k}-{v}.exr")
+             for v in ("front", "side")} for k in ("source", "candidate")}
+review = review_take(takes, rules)
+```
+
+首项固定对照。规则可带 `mask`，传入二维布尔数组或按机位命名的数组。各机位须看得到受检部件。检查项包含可见面积损失、阴影、过曝、细节损失、法线变化，以及可选的 UV 各向异性变化。后者用世界位置和 UV 的局部导数估计，缝边或采样不足时需结合网格应变复查。`box` 为图像左上角起算的像素范围，右下界不含。显示亮度和局部对比度取自 PNG，高光占比来自线性光通道。局部阈值是项目可调的筛查标准，不能据此判断角色身份、自然度或未见区域。
+
+1. 查看 `review["gate"]` 下各候选的 `veto` 和 `regressions`。只自动采用 `winner`。把报告以 JSON 交回 Blender。对已选版本的材质调用 `look_response.response_material(material, **gains)`，其中 `gains` 来自 `review["proposal"]` 的对应项。保留原材质。
+2. 取 `views = review["reports"][take]`，在这份候选的原帧用 `surface_finish.visible_clearance(cover_copy, views)` 将封闭露肤区域回投到外层。用 `surface_finish.protect_visibility(copy, original, views)` 分别保护被挡与遮挡物的同拓扑网格。它们对已烘焙副本添加可移除的相对形态键，修正限制在相邻采样键之间。保留原物体在依赖图中。若需整层回退，用 `look_ladder.isolate_revisions(pairs, review["occluders"][take])` 暂时切换可见性。
+3. 重新渲染这些候选，保留原始对照、相同机位和规则。任何局部否决都会阻止该候选胜出。另查相邻帧、接触和自交，当前曝光的可见性无法证明整段动作都通过。
+
 ## 从内层几何重建体表
 
 已有配准的骨面和肌肉时，用 `surface_wrap.wrap_patch` 从内层点集取形。传入静止体表、同坐标的内层采样、顶点遮罩和朝外方向。用 radius 控制支撑范围，blur 控制平滑尺度，padding 表示沿投影方向的厚度。该算子只处理单侧可见区域，先分开手臂和躯干等重叠部件。它不能处理背面、体积碰撞或从一个方向完全看不到的凹面。
@@ -124,7 +159,7 @@ collider = wardrobe.obstacle("skin", xyz, faces)
 3. 用 `limb_proxies` 沿关节轴从已变形皮肤取截面。对有骨盆、腿和靴口多个锚点的内衬，先用 `moving_panels.joint_tube` 和 `check_anchors`，再用 `ring_proxies` 在内衬上取球。删去重复的静态裤管。把同一时间范围内的样本交给 `layer_slip.moving_contact`，通过 `guided_cloth.drape(..., swept_contact=callback)` 在每个子步求连续碰撞与摩擦。只对线性运动的球和顶点检查穿越，缺失的靴口、凸起和薄片需要额外支持面。
 4. 对竖直闭合、横截面近似星形的袍子，`shell_contact.shell_clearance` 接收帧 × 周向 × 纵向 × XYZ，针对靴子和内衬的实际顶点沿径向扩展。它会保守放宽靠近障碍的布料。检查扩张幅度过大造成的膝部鼓包。前方飘带可用 Blender 内的 `garment_support.front_clearance` 沿负 Y 离开外袍。先计算外层位置，再从同一网格采样滚边、刺绣和飘带。对侧面和背面需先变换到合适的局部方向。
 5. 对领口与袖口使用 `shell_contact.section_envelope`。把求值后的皮肤点转回胸廓或手臂局部空间，按高度和周向采样内壁，接触时立即撑开，脱离时逐步回落。领边和包边共用同一组半径。
-6. 最后在求值后的网格上用 `contact_audit.contact_counts(scene, groups, pairs, frames)` 分别复查领口、内衬、靴筒、飘带。groups 将名称映射到对象列表，pairs 为名称对。它临时采用渲染细分等级，再调用 `tailoring.collision_surface`。锚点准确不能证明没有穿插。该检查不包含着色器置换、帧间运动模糊或未列出的物体对。可在 Blender 里运行 `tests/check_garment_shell.py`，可选传入 `-- 缓存目录` 复查原始袍面与两条内衬、靴子。
+6. 在求值后的网格上用 `contact_audit.contact_counts(scene, groups, pairs, frames)` 分别复查领口、内衬、靴筒、飘带。groups 将名称映射到对象列表，pairs 为名称对。慢放或倒放可直接传入 `shot_clock.take_samples` 的小数时刻。它临时采用渲染细分等级，再调用 `tailoring.collision_surface`，按原时刻返回相交面片对数。未采样的时刻、着色器置换、运动模糊和未列出的物体对不在检查范围内。运行 Blender 测试 `tests/check_sheltered_contact.py` 核对帧间穿插。`tests/check_garment_shell.py` 检查多层衣物，可选传入 `-- 缓存目录` 复查原始袍面与两条内衬、靴子。
 
 ## 滑动关节、软组织与服装
 

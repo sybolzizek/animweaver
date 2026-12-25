@@ -362,6 +362,7 @@ def evaluate_folds(scene, obj, frames, *, slot=0, paired=False, **options):
     remain live. Use on meshes with metre scene units and a fixed object scale.
     """
     import bpy
+    from .blender_motion import _restore_frame
 
     me = obj.data
     rest = _rest(obj)
@@ -373,9 +374,8 @@ def evaluate_folds(scene, obj, frames, *, slot=0, paired=False, **options):
     seam = me.attributes.get("aw_grain_seam")
     guard = _read(seam.data, "value", 1).ravel() if seam else np.zeros(len(rest))
     guard[faces[material != slot].ravel()] = 1
-    current = scene.frame_current, scene.frame_subframe
     samples = {}
-    try:
+    with _restore_frame(scene):
         for frame in frames:
             set_source_time(scene, frame)
             bpy.context.view_layer.update()
@@ -396,8 +396,6 @@ def evaluate_folds(scene, obj, frames, *, slot=0, paired=False, **options):
                 **options,
             )
             samples[frame] = (out @ np.linalg.inv(transform)).astype("f")
-    finally:
-        scene.frame_set(current[0], subframe=current[1])
     return samples
 
 
@@ -427,13 +425,17 @@ def _fold_peak(key, begin, time, end):
         points.handles_recalc()
 
 
-def pose_copy(scene, obj, samples):
+def pose_copy(scene, obj, samples, *, keep_tail=0, interpolate=False):
     """Create a render copy from local samples. The source rig remains intact.
 
     Set the original's render visibility separately after any scene isolation.
     Only the explicitly sampled times are guaranteed. Neighboring keys
     within a frame must not contribute at the next exposure.
+    Preserve keep_tail render modifiers omitted from the solve. Set
+    interpolate to span consecutive samples even across sparse frame gaps.
     """
+    if not isinstance(keep_tail, int) or not 0 <= keep_tail <= len(obj.modifiers):
+        raise ValueError("Invalid render modifier count")
     if not samples or any(
         not isinstance(k, (int, float)) or not np.isfinite(k)
         or np.shape(v) != (len(obj.data.vertices), 3)
@@ -450,7 +452,11 @@ def pose_copy(scene, obj, samples):
     copy = obj.copy()
     copy.data = obj.data.copy()
     scene.collection.objects.link(copy)
-    copy.modifiers.clear()
+    if keep_tail:
+        for mod in list(copy.modifiers)[:-keep_tail]:
+            copy.modifiers.remove(mod)
+    else:
+        copy.modifiers.clear()
     copy.shape_key_clear()
     first = times[0]
     copy.data.vertices.foreach_set("co", np.asarray(samples[first], "f").ravel())
@@ -459,7 +465,9 @@ def pose_copy(scene, obj, samples):
     for i, f in enumerate(times[1:], 1):
         k = copy.shape_key_add(name=f"Fold {f}", from_mix=False)
         k.data.foreach_set("co", np.asarray(samples[f], "f").ravel())
-        begin = max(f - 1, times[i - 1])
-        end = min(f + 1, times[i + 1]) if i + 1 < len(times) else f + 1
+        begin = times[i - 1] if interpolate else max(f - 1, times[i - 1])
+        end = times[i + 1] if i + 1 < len(times) else f + 1
+        if not interpolate:
+            end = min(f + 1, end)
         _fold_peak(k, begin, f, end)
     return copy

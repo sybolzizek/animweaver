@@ -1,6 +1,7 @@
 """Evaluate selected pairs with render subdivision levels applied temporarily."""
 
 from contextlib import contextmanager
+from .shot_clock import set_source_time
 from .tailoring import collision_surface
 
 
@@ -25,24 +26,27 @@ def render_levels(objects):
 
 
 def contact_counts(scene, groups, pairs, frames):
-    """Count intersecting polygon pairs per frame. No hidden-region or depth filtering.
+    """Count intersecting polygon pairs at the supplied source times, including subframes.
+
+    Keys retain the input times. No hidden-region or depth filtering.
     Mirrors subdivision levels only. Does not measure shader displacement or motion blur.
     """
+    from .blender_motion import _restore_frame
+
     pairs = list(pairs)
-    initial = scene.frame_current, scene.frame_subframe
     data = {}
     names = {key for pair in pairs for key in pair}
     objects = {name: tuple(groups[name]) for name in names}
-    try:
-        with render_levels({obj for name in names for obj in objects[name]}):
-            for frame in frames:
-                scene.frame_set(frame)
-                trees = {key: collision_surface(objects[key]) for key in names}
-                data[frame] = {
-                    f"{a}/{b}": len(trees[a].overlap(trees[b])) for a, b in pairs
-                }
-    finally:
-        scene.frame_set(initial[0], subframe=initial[1])
+    with (
+        _restore_frame(scene),
+        render_levels({obj for group in objects.values() for obj in group}),
+    ):
+        for frame in frames:
+            set_source_time(scene, frame)
+            trees = {key: collision_surface(objects[key]) for key in names}
+            data[frame] = {
+                f"{a}/{b}": len(trees[a].overlap(trees[b])) for a, b in pairs
+            }
     return data
 
 

@@ -81,6 +81,25 @@ def check():
         with np.testing.assert_raises_regex(ValueError, "too close"):
             gg.pose_copy(scene, ob, {a: slow[254], b: slow[277]})
 
+    # Blender can report frame 0 with subframe -.25, but clamps it on write.
+    # A camera marker must not override the caller's choice either.
+    camera = bpy.data.objects.new("Cut", bpy.data.cameras.new("Cut"))
+    scene.collection.objects.link(camera)
+    original = camera.copy()
+    scene.collection.objects.link(original)
+    scene.timeline_markers.new("Cut", frame=1).camera = camera
+    set_source_time(scene, -.25)
+    scene.camera = original
+    gg.evaluate_folds(scene, ob, [1, 2])
+    assert scene.frame_current + scene.frame_subframe == -.25
+    assert scene.camera == original
+    scene.camera = None
+    ob.modifiers.new("Change topology", "SUBSURF")
+    with np.testing.assert_raises_regex(ValueError, "topology changed"):
+        gg.evaluate_folds(scene, ob, [2])
+    assert scene.frame_current + scene.frame_subframe == -.25
+    assert scene.camera is None
+
     # A stretched panel with a matching inner sheet and one pinned seam vertex.
     layer = np.array([[0.0, 0.0, 0.0], [0.02, 0, 0], [0.02, 0.02, 0], [0, 0.02, 0]])
     rest = np.vstack((layer, layer - [0, 0, 0.003]))

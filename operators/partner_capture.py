@@ -5,11 +5,13 @@ from .blender_motion import _linear
 from .groom_finish import read_uniform
 from .guide_inertia import apply
 from .pose_fit import pose_delta
+from .shot_clock import key_times
 
 
 def drive(scene, rig, tracks, prefix, frames, *, replace=True):
     from mathutils import Quaternion, Vector, Matrix
 
+    frames = key_times(frames)  # Validate before clearing the existing action.
     if replace:
         rig.animation_data_clear()
         for pb in rig.pose.bones:

@@ -10,6 +10,8 @@ import math
 
 import bpy
 
+from .shot_clock import set_source_time
+
 
 def _frames(frames):
     result = tuple(frames)
@@ -30,11 +32,15 @@ def _linear(action):
 
 @contextmanager
 def _restore_frame(scene):
-    frame, subframe = scene.frame_current, scene.frame_subframe
+    # Blender can return a negative subframe during pre-roll, but clamps it on write.
+    time = scene.frame_current + scene.frame_subframe
+    camera = scene.camera
     try:
         yield
     finally:
-        scene.frame_set(frame, subframe=subframe)
+        set_source_time(scene, time)
+        if scene.camera != camera:  # A timeline marker may have switched cameras.
+            scene.camera = camera
 
 
 @contextmanager
@@ -107,7 +113,7 @@ def _mesh_samples(mesh):
 def evaluated_mesh_digest(scene, obj, frame):
     """Fingerprint actual local evaluated positions/index order; report world matrix."""
     with _restore_frame(scene):
-        scene.frame_set(frame)
+        set_source_time(scene, frame)
         evaluated = obj.evaluated_get(bpy.context.evaluated_depsgraph_get())
         mesh = evaluated.to_mesh()
         try:

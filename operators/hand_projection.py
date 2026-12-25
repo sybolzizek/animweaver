@@ -281,6 +281,17 @@ def match_hand(
     )
 
 
+def _finger_bends(dirs, normal):
+    """Use the posed curl plane, falling back to the palm for straight fingers."""
+    axis = unit(np.cross(dirs[0], dirs[1]))
+    axis = np.where((axis * normal).sum(1, keepdims=True) < 0.20, normal, axis)
+
+    def angle(u, v):
+        return np.degrees(np.arctan2((np.cross(u, v) * axis).sum(1), (u * v).sum(1)))
+
+    return axis, angle(dirs[0], dirs[1]), angle(dirs[1], dirs[2])
+
+
 def flex_digits(tracks, rest, *, curve, side="L", actor="A"):
     """Accent loaded fingertips without resetting palm position or grip origin.
 
@@ -345,17 +356,7 @@ def flex_digits(tracks, rest, *, curve, side="L", actor="A"):
         digit = i + 2
         names = [f"finger{digit}-{k}" + s for k in (1, 2, 3)]
         dirs = [act(R[k], unit(b[k][2] - b[k][1])) for k in names]
-        axis = unit(np.cross(dirs[0], dirs[1]))
-        normal = -j * palm[:, :, 1]
-        axis = np.where((axis * normal).sum(1, keepdims=True) < 0.20, normal, axis)
-
-        def angle(u, v, axis=axis):
-            return np.degrees(
-                np.arctan2((np.cross(u, v) * axis).sum(1), (u * v).sum(1))
-            )
-
-        pip = angle(dirs[0], dirs[1])
-        dip = angle(dirs[1], dirs[2])
+        axis, pip, dip = _finger_bends(dirs, -j * palm[:, :, 1])
         p_delta = (
             np.clip(loaded[0] - pip, -20, 32) * comp
             + np.clip(opened[0] - pip, -15, 17) * recoil

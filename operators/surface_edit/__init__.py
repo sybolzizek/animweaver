@@ -8,7 +8,10 @@ from .component_fit import OpticalAssembly, coverage_report, fit_components, com
 from .strand_guides import guide_chords
 from .fiber_field import fiber_field, trace_fibers
 from .fusion import Evidence, RegisteredView, fit_evidence, fit_registered_views
-from .render_gate import rendered_errors, choose_render
+from .render_gate import (
+    rendered_errors, choose_render, read_final, review_frame, review_take,
+    propose_response, choose_final,
+)
 from .feedback import feedback, surface_cost, regional_fit
 from .detail import lift_cage, transfer_detail
 from .diagnostics import diagnostic_figure, track_figure
@@ -97,6 +100,11 @@ __all__ = [
     "fit_registered_views",
     "rendered_errors",
     "choose_render",
+    "read_final",
+    "review_frame",
+    "review_take",
+    "propose_response",
+    "choose_final",
     "edge_distance",
     "inspect_surface",
     "partition_faces",

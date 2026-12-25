@@ -2,6 +2,7 @@
 
 import re
 import math
+from array import array
 from bisect import bisect_right
 from operator import index
 
@@ -66,6 +67,38 @@ def set_source_time(scene, time):
     """Evaluate the original animation at fractional time, including pre-roll."""
     frame = math.floor(time)
     scene.frame_set(frame, subframe=time - frame)
+
+
+def key_times(frames, *channels):
+    """Check the key times before Blender can merge nearby animation keys."""
+    times = tuple(map(float, frames))
+    requested = set(array("f", times))  # F-Curve time is single precision.
+    if not times or len(requested) != len(times) or not all(map(math.isfinite, requested)):
+        raise ValueError("Expected distinct finite animation key times")
+    schedule = requested.copy()
+    for owner, paths in channels:
+        data = owner.animation_data
+        if not data or not data.action:
+            continue
+        curves = data.action
+        if hasattr(data, "action_slot"):
+            if data.action_slot is None:
+                continue
+            from bpy_extras.anim_utils import action_get_channelbag_for_slot
+
+            curves = action_get_channelbag_for_slot(data.action, data.action_slot)
+        if curves:
+            schedule.update(
+                k.co.x for fc in curves.fcurves if fc.data_path in paths
+                for k in fc.keyframe_points
+            )
+    keys = sorted(schedule)
+    if any(
+        b - a <= .01 and (a in requested or b in requested)
+        for a, b in zip(keys, keys[1:])
+    ):
+        raise ValueError("Space distinct animation keys more than 0.01 frames apart")
+    return times
 
 
 def segments(marks):

@@ -329,6 +329,7 @@
       "operators/groom_install.py",
       "operators/groom_contact.py",
       "operators/groom_finish.py",
+      "operators/garment_motion.py",
       "operators/surface_fibers.py",
       "operators/fiber.py",
       "operators/distribution.py",
@@ -409,6 +410,7 @@
       "operators/effort_rig.py",
       "operators/stride.py",
       "operators/tissue_contact.py",
+      "operators/garment_motion.py",
       "operators/stance.py",
       "operators/footwork.py",
       "operators/tissue_transfer.py",
@@ -614,6 +616,7 @@
     ],
     "guides": [
       "skills/animweaver/references/motion.md",
+      "operators/BLENDER-MOTION.md",
       "operators/RIG-RETARGET.md",
       "operators/SPACE.md",
       "operators/HAND_REACH.md"
@@ -669,6 +672,7 @@
       "operators/secondary_swing.py",
       "operators/hand_arc.py",
       "operators/hand_projection.py",
+      "operators/gesture_window.py",
       "operators/foreshorten.py"
     ],
     "mcp": [
@@ -702,7 +706,7 @@
     }
   },
   "look": {
-    "title": "材质、灯光、纹理、表面传播和特效",
+    "title": "材质、灯光、纹理、特效与多机位终渲反馈",
     "commands": [
       "animweaver blender build.py",
       "animweaver preview shot/production.mjs"
@@ -725,6 +729,8 @@
       "operators/negative_resolve.py",
       "operators/surface_imprint.py",
       "operators/look_response.py",
+      "operators/look_ladder.py",
+      "operators/surface_edit/render_gate.py",
       "operators/weave-maps.mjs",
       "operators/glow_export.py",
       "operators/pocket_prop.py",
@@ -745,8 +751,8 @@
       "operators/impact_lens.py",
       "operators/impact_paint.py"
     ],
-    "input": "相同空间下的顶点和三角形索引",
-    "output": "曲率、法线、脊线和凹谷，可用 surface_fields.publish 发布到等拓扑网格",
+    "input": "几何场使用同空间顶点和三角形。终渲反馈使用同机位 PNG、全精度多层 EXR 和部件规则。",
+    "output": "曲面场，或各机位的局部退化、遮挡物、可见穿插、材质建议和候选选择",
     "next": [
       "blender",
       "scene"
@@ -757,10 +763,10 @@
     },
     "start": {
       "command": "animweaver blender build.py",
-      "input": "相同空间下的顶点和三角形索引",
-      "output": "曲率、法线、脊线和凹谷，可用 surface_fields.publish 发布到等拓扑网格",
-      "limit": "此例分析几何场，不能恢复被遮挡的材质。",
-      "guide": "docs/KERNEL-GUIDE.md"
+      "input": "曲面场用顶点与三角形。终渲用 look_response.enable_passes(layer, review=True) 保存同机位 PNG 和全精度多层 EXR。",
+      "output": "surface_edit.review_take 按机位定位退化，反馈材质、露肤修正与可见性保护。",
+      "limit": "需明确受保护部件、允许覆盖的关系和画面目标。验收只覆盖采样帧与可见区域。",
+      "guide": "operators/SPACE.md"
     }
   },
   "camera": {

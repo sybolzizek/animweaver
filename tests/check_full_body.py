@@ -137,6 +137,17 @@ assert np.max(clear[1, :, 1]) <= -0.014 + 1e-6
 assert np.max(np.abs(np.diff((clear - points)[:, :, 1], axis=0))) <= 0.002001
 assert scene.frame_current == 12
 print("Animated layer check", report)
+panel.animation_data_clear()
+for f, y in [(4, 0), (4.5, -0.011), (5, 0)]:
+    panel.location.y = y
+    panel.keyframe_insert(data_path="location", frame=f)
+sub, report = clear_layer(
+    points, [[0, 1, 2, 3]], [0, -1, 0], [panel], [4, 4.5, 5],
+    gap=0.003, reach=0.04, max_change=0.004, slope=0.2,
+)
+assert report["before"][1] > 0 and not any(report["after"]), report
+np.testing.assert_allclose(sub, clear, atol=1e-6)
+assert scene.frame_current == 12
 
 if "--" in sys.argv:
     import json

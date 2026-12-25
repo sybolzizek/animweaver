@@ -130,8 +130,10 @@ def slots(mesh):
 
 def bake_hem(scene, body, rig, frames, inside, outer, bone):
     import bpy
+    from .blender_motion import _restore_frame
+    from .shot_clock import key_times, set_source_time
 
-    frames = tuple(frames)
+    frames = key_times(frames)
     if not frames or any(a >= b for a, b in zip(frames, frames[1:])):
         raise ValueError("Ordered samples required")
     mesh = body.data
@@ -153,11 +155,10 @@ def bake_hem(scene, body, rig, frames, inside, outer, bone):
     inside = inside[use]
     if len(inside) < 80:
         raise ValueError("No leg support")
-    start = scene.frame_current, scene.frame_subframe, scene.camera
     poses = []
-    try:
+    with _restore_frame(scene):
         for f in frames:
-            scene.frame_set(f)
+            set_source_time(scene, f)
             obj = body.evaluated_get(bpy.context.evaluated_depsgraph_get())
             coords = array(obj.data.vertices, "co")
             if len(coords) != len(p):
@@ -198,9 +199,6 @@ def bake_hem(scene, body, rig, frames, inside, outer, bone):
                 key.value = float(j == i)
                 key.keyframe_insert("value", frame=frames[j])
         return peaks
-    finally:
-        scene.frame_set(start[0], subframe=start[1])
-        scene.camera = start[2]
 
 
 def pocket_field(shell, block):
