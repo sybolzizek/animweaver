@@ -23,30 +23,27 @@ try {
   const wipeCover = process.argv.includes('--wipe-cover');
   if (process.argv.includes('--covers') || wipeCover) {
     const css = await page.addStyleTag({content:`
-      .controls button { display:none }
-      .controls:after { content:'▶   PLAY FULL FILM';font:700 1.2cqw Consolas,monospace;letter-spacing:.06em }
-      .meta { bottom:18% }
-      .tag { font-size:1.22cqw }
-      #format { font-size:1.1cqw }
-      .hero .seam { position:absolute; inset:0 auto 0 65.5%; width:2px; background:#fff4daab }
-      .seam:before,.seam:after { position:absolute; bottom:9%; padding:.46em .65em; background:#0c0c0ed9;
-        font:bold 1.2cqw/1 Consolas,monospace; letter-spacing:.08em }
-      .seam:before { content:'CLAY';right:1cqw;border-left:3px solid var(--white) }
-      .seam:after { content:'FINAL';left:1cqw;border-left:3px solid var(--orange) }
+      #preview,.controls button {display:none}
+      .controls:after {content:'▶   PLAY FULL FILM';background:var(--orange);color:black;padding:1em 1.45em;font:700 1.1cqw Consolas,monospace;letter-spacing:.06em}
+      .seam{display:${wipeCover?'block':'none'}}
     `});
+    await page.evaluate(() => {
+      const original = document.querySelector('.art');
+      original.pause();
+      original.hidden = true;
+      const still = new Image();
+      still.className = 'art still';
+      original.after(still);
+    });
     for (const pass of (wipeCover ? ['clay','final'] : ['final','clay'])) {
       const still = execFileSync('ffmpeg',['-v','error','-i',fileURLToPath(new URL('showcase/'+pass+'/jamie.mp4',root)),
         '-vf','select=eq(n\\,99)','-frames:v','1','-f','image2pipe','-vcodec','png','-'],{maxBuffer:5e6,windowsHide:true});
       await page.evaluate(async ({pass,url,wipeCover}) => {
-        const base = document.querySelector('.art');
+        const base = document.querySelector('.still');
         const image = wipeCover && pass === 'final' ? base.cloneNode() : base;
         if (image !== base) {
-          // Follow the nose in the cover frame. The films themselves split at 50%.
-          image.style.clipPath = 'inset(0 0 0 52.08333%)';
+          image.style.clipPath = 'inset(0 0 0 50%)';
           base.after(image);
-          const seam = document.createElement('div');
-          seam.className = 'seam';
-          base.parentElement.append(seam);
         }
         image.src = url;
         await image.decode();
@@ -56,22 +53,23 @@ try {
       const folder = wipeCover ? 'wipe' : pass;
       await page.locator('.hero').screenshot({path:fileURLToPath(new URL('showcase/'+folder+'/cover.jpg',root)),quality:93});
     }
-    if (wipeCover) await page.locator('.art + .art,.seam').evaluateAll(nodes => nodes.forEach(n => n.remove()));
+    await page.locator('.still').evaluateAll(nodes => nodes.forEach(n => n.remove()));
+    await page.locator('video.art').evaluate(v => { v.hidden = false; });
     await css.evaluate(node=>node.remove());
   }
   const ready = () => page.waitForFunction(() => {
-    const v = document.querySelector('video');
+    const v = document.querySelector('dialog video');
     if (v.error) throw Error(v.error.message);
     return v.readyState >= 2 && !v.seeking && v.currentSrc === v.src;
   },null,{timeout:6000});
   const stats = () => page.evaluate(() => {
-    const v = document.querySelector('video');
+    const v = document.querySelector('dialog video');
     return { duration:v.duration, width:v.videoWidth, height:v.videoHeight, paused:v.paused,
       frame:document.querySelector('output').value };
   });
   async function checkView(pass) {
     await ready();
-    const src = await page.locator('video').getAttribute('src');
+    const src = await page.locator('dialog video').getAttribute('src');
     assert.ok(src.startsWith('showcase/' + (pass === 'wipe' ? 'compare' : pass) + '/'));
     const href = await page.locator('.mp4').getAttribute('href');
     assert.equal(href, pass === 'wipe' ? src.replace('/compare/', '/wipe/') : src);
@@ -84,10 +82,13 @@ try {
     const [width,height] = views[index];
     await page.setViewportSize({width,height});
     await study.click();
+    assert.equal(await page.locator('.art').getAttribute('src'), 'showcase/wipe/' + ['jamie','mo-yuan','tifa','johnny','leon'][index] + '.mp4');
     await page.click('.play');
+    await checkView('wipe');
+    await page.click('.passes [data-pass=compare]');
     await checkView('compare');
     await page.evaluate(() => {
-      const v = document.querySelector('video');
+      const v = document.querySelector('dialog video');
       v.pause();
       v.currentTime = v.duration * .53;
     });
@@ -134,7 +135,7 @@ try {
     await ready();
     assert.deepEqual(await stats(),{...before,frame:stepped.frame});
     await page.click('#toggle');
-    await page.waitForFunction(n => !document.querySelector('video').paused &&
+    await page.waitForFunction(n => !document.querySelector('dialog video').paused &&
       parseInt(document.querySelector('output').value) > n,parseInt(stepped.frame));
     await page.click('#toggle');
     await page.click('.passes [data-pass=compare]');

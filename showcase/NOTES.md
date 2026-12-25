@@ -2,7 +2,7 @@
 
 [Clay vs. final](../README.md#character-studies)  /  [Clay renders](README.md)  /  [中文制作说明](PRODUCTION.zh-CN.md)
 
-Each title opens a full-length comparison MP4 with clay on the left and the final render on the right. Both views retain their original resolution, frame timing and camera cuts. Open [the player](../index.html) from a local checkout, choose **Compare**, then **Wipe** to drag the boundary across the same frame. Both halves come from one decoded comparison frame. In **Wipe**, **Open MP4** opens the fixed 50% split. **Clay** and **Final** show the standalone renders.
+Each title opens a full-length comparison MP4 with clay on the left and the final render on the right. Both views retain their original resolution, frame timing and camera cuts. Open [the player](../index.html) from a local checkout, choose **Play split** to drag the boundary across the same frame. Both halves come from one decoded comparison frame. In **Wipe**, **Open MP4** opens the fixed 50% split. **Clay** and **Final** show the standalone renders.
 
 | Shot | Frames | Time | What to watch |
 | --- | ---: | ---: | --- |

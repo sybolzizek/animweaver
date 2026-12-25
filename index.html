@@ -22,20 +22,24 @@
   </header>
   <main>
     <section class="hero" aria-labelledby="title">
-      <img class="art" src="showcase/posters/jamie.jpg" alt="">
-      <div class="shade"></div>
-      <div class="tag"><i></i>Agent-driven 3D animation</div>
-      <h1 id="title"><img src="showcase/animweaver.svg" alt="AnimWeaver"></h1>
-      <div class="controls">
-        <button class="play" data-pass="compare"><span aria-hidden="true">▶</span> Compare</button>
-        <button data-pass="clay">Clay</button>
-        <button data-pass="final">Final</button>
+      <div class="slate">
+        <div class="tag"><i></i>Agent-driven 3D animation</div>
+        <h1 id="title"><img src="showcase/animweaver.svg" alt="AnimWeaver"></h1>
+        <div class="meta" aria-live="polite">
+          <span id="shot"></span><span id="format"></span>
+        </div>
+        <div class="controls">
+          <button class="play" data-pass="wipe"><span aria-hidden="true">▶</span> Play split</button>
+          <button data-pass="compare">Compare</button>
+        </div>
       </div>
-      <div class="meta" aria-live="polite">
-        <span id="shot"></span><span id="format"></span>
+      <div class="monitor">
+        <video class="art" playsinline muted loop aria-label="Split preview"></video>
+        <div class="seam" aria-hidden="true"></div>
+        <button id="preview">Play preview</button>
       </div>
-      <div class="perfs" aria-hidden="true"></div>
     </section>
+    <div class="notes"><span id="topic"></span><span id="detail"></span><a id="source">Source ↗</a></div>
     <section class="strip" aria-label="Select a character study"></section>
     <footer><span>AnimWeaver <b>/</b> 0.8.0</span><a href="showcase/NOTES.md#credits">Credits &amp; licenses ↗</a></footer>
   </main>

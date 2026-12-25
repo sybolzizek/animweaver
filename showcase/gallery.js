@@ -8,19 +8,45 @@ const studies = [
 ];
 const get = selector => document.querySelector(selector);
 const dialog = get('dialog');
-const video = get('video');
+const video = get('dialog video');
 const canvas = get('canvas');
 const ctx = canvas.getContext('2d', {alpha:false});
 const divider = get('#divider');
 const playhead = get('#playhead');
 let shot = studies[0];
 let pass;
+const notes = [
+  ['Contact timing','Follow the planted foot through the turn, then step through the hold on impact.', 'combat_clock.py'],
+  ['Portrait geometry','Track the brow, cheek and jaw as the camera crosses the face.', 'portrait_run/PIPELINE.md'],
+  ['Expression','Watch the eyelids close and the gaze settle as the head turns.', 'BLENDER-MOTION.md'],
+  ['Face · DeepSeek Flash','Switch to clay to see the eyes behind the tinted lenses.', 'portrait_run/PIPELINE.md'],
+  ['Jacket construction','Follow the shoulder seam into the sleeve as the leather folds at the elbow.', 'set_in_fit.py']
+];
+const preview = get('.art');
+let motion = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+function updatePreview() {
+  if (motion && !dialog.open && !document.hidden) preview.play().catch(() => {});
+  else preview.pause();
+}
+get('#preview').onclick = () => { motion = preview.paused; updatePreview(); };
+preview.onpause = preview.onplay = () => {
+  get('#preview').textContent = preview.paused ? 'Play preview' : 'Pause preview';
+};
+document.addEventListener('visibilitychange', updatePreview);
 function selectStudy(index) {
   shot = studies[index];
-  get('.art').src = 'showcase/posters/' + shot.id + '.jpg';
-  get('.art').classList.toggle('square', index !== 0);
+  preview.preload = 'auto';
+  preview.onloadedmetadata = () => { if (!motion) preview.currentTime = index ? 1 : 3.3; };
+  preview.src = 'showcase/wipe/' + shot.id + '.mp4';
+  if (!motion) get('#preview').textContent = 'Play preview';
+  updatePreview();
+  const [topic,detail,source] = notes[index];
+  get('#topic').textContent = topic;
+  get('#detail').textContent = detail;
+  get('#source').href = 'operators/' + source;
+
   get('#shot').textContent = shot.name + (index ? '' : ' · Critical Art');
-  get('#format').textContent = (shot.frames / shot.fps).toFixed(2) + ' s  /  ' + shot.fps + ' fps';
+  get('#format').textContent = (shot.frames / shot.fps).toFixed(2) + ' s  /  ' + shot.frames + ' frames  /  ' + shot.fps + ' fps';
   [...get('.strip').children].forEach((item,i) => item.setAttribute('aria-pressed', String(i === index)));
 }
 studies.forEach(({name,id,study},i) => {
@@ -102,6 +128,7 @@ function openPass(next) {
     divider.value = 50;
     divider.oninput();
     dialog.showModal();
+    updatePreview();
   }
   if (!opening && video.getAttribute('src') === path) {
     animate();
@@ -125,7 +152,7 @@ video.ontimeupdate = () => {
 };
 video.onseeked = () => { video.ontimeupdate(); paint(); };
 get('.close').onclick = () => dialog.close();
-dialog.onclose = () => video.pause();
+dialog.onclose = () => { video.pause(); updatePreview(); };
 dialog.onkeydown = e => {
   if (e.target === video || e.target.matches('input') || !['ArrowLeft','ArrowRight'].includes(e.key)) return;
   e.preventDefault();

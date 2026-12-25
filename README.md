@@ -1,38 +1,38 @@
 [![AnimWeaver · Jamie’s Critical Art, with clay and final renders split across the same frame.](https://raw.githubusercontent.com/sybolzizek/animweaver/main/showcase/wipe/cover.jpg)](https://raw.githubusercontent.com/sybolzizek/animweaver/main/showcase/wipe/jamie.mp4)
 
-<p align="center">
-  <a href="https://raw.githubusercontent.com/sybolzizek/animweaver/main/showcase/wipe/mo-yuan.mp4"><img src="https://raw.githubusercontent.com/sybolzizek/animweaver/main/showcase/wipe/mo-yuan.webp" width="24%" alt="Mo Yuan · Clay on the left, final on the right"></a>&thinsp;<a href="https://raw.githubusercontent.com/sybolzizek/animweaver/main/showcase/wipe/tifa.mp4"><img src="https://raw.githubusercontent.com/sybolzizek/animweaver/main/showcase/wipe/tifa.webp" width="24%" alt="Tifa Lockhart · Clay on the left, final on the right"></a>&thinsp;<a href="https://raw.githubusercontent.com/sybolzizek/animweaver/main/showcase/wipe/johnny.mp4"><img src="https://raw.githubusercontent.com/sybolzizek/animweaver/main/showcase/wipe/johnny.webp" width="24%" alt="Johnny Silverhand · Clay on the left, final on the right"></a>&thinsp;<a href="https://raw.githubusercontent.com/sybolzizek/animweaver/main/showcase/wipe/leon.mp4"><img src="https://raw.githubusercontent.com/sybolzizek/animweaver/main/showcase/wipe/leon.webp" width="24%" alt="Leon S. Kennedy · Clay on the left, final on the right"></a>
-</p>
+[**Films**](#character-studies)　 /　 [Production tools](#how-it-works)　 /　 [Install](#quick-start)　 /　 [Agent setup](#agent-setup)　 /　 [npm](https://www.npmjs.com/package/animweaver)　 /　 [中文](showcase/PRODUCTION.zh-CN.md)
 
-[**Watch Jamie**](https://raw.githubusercontent.com/sybolzizek/animweaver/main/showcase/wipe/jamie.mp4) &nbsp; / &nbsp; [All five films](#character-studies) &nbsp; / &nbsp; [How it works](#how-it-works) &nbsp; / &nbsp; [Quick start](#quick-start) &nbsp; / &nbsp; [npm](https://www.npmjs.com/package/animweaver) &nbsp; / &nbsp; [Agent setup](#agent-setup) &nbsp; / &nbsp; [中文](showcase/PRODUCTION.zh-CN.md)
-
-**AnimWeaver lets coding agents produce high-quality 3D animation under human direction.** A director supplies references, calls the performance and reviews the renders. The agent builds or adapts the characters, fits clothing, choreographs the action, operates the camera and renders the shot. The production stays editable in code, Blender and Three.js.
-
-Our launch film set a goal at 01:59. “Next, I want the plugin to help agents build detailed 3D models.” The five studies below show how far that work now reaches, from a change in gaze to two fighters moving through a complete sequence.
+**AnimWeaver is an open-source 3D animation toolkit for coding agents.** A director supplies references and performance notes. The agent writes an editable shot, from fitting a face and cutting a jacket to timing a punch and rendering its impact in Blender. Three.js supports interactive previews and export.
 
 ## Character studies
 
-**Clay on the left · Final on the right.** Both halves share the same camera and frame timing. Select any preview to open the full split-screen MP4.
+**01　Jamie　 /　 Combat choreography**　 ·　 474 frames　 ·　 30 fps　 ·　 15.80 s
 
-[![Jamie · Sweep, close-range hits, Critical Art and recovery.](https://raw.githubusercontent.com/sybolzizek/animweaver/main/showcase/wipe/jamie.webp)](https://raw.githubusercontent.com/sybolzizek/animweaver/main/showcase/wipe/jamie.mp4)
+[![Jamie · synchronized clay and final renders](https://raw.githubusercontent.com/sybolzizek/animweaver/main/showcase/wipe/jamie.webp)](https://raw.githubusercontent.com/sybolzizek/animweaver/main/showcase/wipe/jamie.mp4)
 
-| Film | Length | What to watch | MP4 |
-| --- | ---: | --- | --- |
-| **Jamie** | 15.80&nbsp;s | Watch the sweep, turn and final impact in the full Critical Art sequence with sound. | [Split](https://raw.githubusercontent.com/sybolzizek/animweaver/main/showcase/wipe/jamie.mp4) · [Side&nbsp;by&nbsp;side](https://raw.githubusercontent.com/sybolzizek/animweaver/main/showcase/compare/jamie.mp4) · [Clay](https://raw.githubusercontent.com/sybolzizek/animweaver/main/showcase/clay/jamie.mp4) · [Final](https://raw.githubusercontent.com/sybolzizek/animweaver/main/showcase/final/jamie.mp4) |
-| **Mo Yuan** | 6.50&nbsp;s | Follow the brow, cheek and jaw of the Donnie Yen portrait as the camera moves. | [Split](https://raw.githubusercontent.com/sybolzizek/animweaver/main/showcase/wipe/mo-yuan.mp4) · [Side&nbsp;by&nbsp;side](https://raw.githubusercontent.com/sybolzizek/animweaver/main/showcase/compare/mo-yuan.mp4) · [Clay](https://raw.githubusercontent.com/sybolzizek/animweaver/main/showcase/clay/mo-yuan.mp4) · [Final](https://raw.githubusercontent.com/sybolzizek/animweaver/main/showcase/final/mo-yuan.mp4) |
-| **Tifa Lockhart** | 6.25&nbsp;s | Watch the eyelids, gaze and lips change through the dodge. | [Split](https://raw.githubusercontent.com/sybolzizek/animweaver/main/showcase/wipe/tifa.mp4) · [Side&nbsp;by&nbsp;side](https://raw.githubusercontent.com/sybolzizek/animweaver/main/showcase/compare/tifa.mp4) · [Clay](https://raw.githubusercontent.com/sybolzizek/animweaver/main/showcase/clay/tifa.mp4) · [Final](https://raw.githubusercontent.com/sybolzizek/animweaver/main/showcase/final/tifa.mp4) |
-| **Johnny Silverhand** | 6.50&nbsp;s | DeepSeek Flash reconstructed the face. The clay pass reveals the eyes behind the glasses. | [Split](https://raw.githubusercontent.com/sybolzizek/animweaver/main/showcase/wipe/johnny.mp4) · [Side&nbsp;by&nbsp;side](https://raw.githubusercontent.com/sybolzizek/animweaver/main/showcase/compare/johnny.mp4) · [Clay](https://raw.githubusercontent.com/sybolzizek/animweaver/main/showcase/clay/johnny.mp4) · [Final](https://raw.githubusercontent.com/sybolzizek/animweaver/main/showcase/final/johnny.mp4) |
-| **Leon S. Kennedy** | 6.50&nbsp;s | Track the shoulder seam, leather grain and shearling as the jacket turns. | [Split](https://raw.githubusercontent.com/sybolzizek/animweaver/main/showcase/wipe/leon.mp4) · [Side&nbsp;by&nbsp;side](https://raw.githubusercontent.com/sybolzizek/animweaver/main/showcase/compare/leon.mp4) · [Clay](https://raw.githubusercontent.com/sybolzizek/animweaver/main/showcase/clay/leon.mp4) · [Final](https://raw.githubusercontent.com/sybolzizek/animweaver/main/showcase/final/leon.mp4) |
+[**Play split**](https://raw.githubusercontent.com/sybolzizek/animweaver/main/showcase/wipe/jamie.mp4) · [Side by side](https://raw.githubusercontent.com/sybolzizek/animweaver/main/showcase/compare/jamie.mp4) · [Clay](https://raw.githubusercontent.com/sybolzizek/animweaver/main/showcase/clay/jamie.mp4) · [Final](https://raw.githubusercontent.com/sybolzizek/animweaver/main/showcase/final/jamie.mp4)
 
-[Clay gallery](showcase/README.md) · [Shot notes and credits](showcase/NOTES.md)
+The full film includes the sweep, close-range exchange, Critical Art and recovery with sound. Watch the supporting foot as Jamie turns, then follow the fist through contact. Both halves share a camera and clock.
 
-Open [index.html](index.html) from a local checkout to step through the films. Choose **Compare** for both passes side by side or **Wipe** to drag the boundary across one frame. **Clay** and **Final** show each pass on its own. The films live in [showcase/](showcase/). Individual character files and reference recordings stay with the productions.
+| **02　Mo Yuan**　 ·　 Portrait | **03　Tifa Lockhart**　 ·　 Expression |
+| :--- | :--- |
+| [![Mo Yuan · synchronized clay and final renders](https://raw.githubusercontent.com/sybolzizek/animweaver/main/showcase/wipe/mo-yuan.webp)](https://raw.githubusercontent.com/sybolzizek/animweaver/main/showcase/wipe/mo-yuan.mp4) | [![Tifa Lockhart · synchronized clay and final renders](https://raw.githubusercontent.com/sybolzizek/animweaver/main/showcase/wipe/tifa.webp)](https://raw.githubusercontent.com/sybolzizek/animweaver/main/showcase/wipe/tifa.mp4) |
+| 6.50 s · Follow the brow, cheek and jaw of the Donnie Yen portrait across three angles. | 6.25 s · Watch the eyelids close, lips relax and gaze settle through the dodge. |
+| [**Play split**](https://raw.githubusercontent.com/sybolzizek/animweaver/main/showcase/wipe/mo-yuan.mp4) · [Side by side](https://raw.githubusercontent.com/sybolzizek/animweaver/main/showcase/compare/mo-yuan.mp4) · [Clay](https://raw.githubusercontent.com/sybolzizek/animweaver/main/showcase/clay/mo-yuan.mp4) · [Final](https://raw.githubusercontent.com/sybolzizek/animweaver/main/showcase/final/mo-yuan.mp4) | [**Play split**](https://raw.githubusercontent.com/sybolzizek/animweaver/main/showcase/wipe/tifa.mp4) · [Side by side](https://raw.githubusercontent.com/sybolzizek/animweaver/main/showcase/compare/tifa.mp4) · [Clay](https://raw.githubusercontent.com/sybolzizek/animweaver/main/showcase/clay/tifa.mp4) · [Final](https://raw.githubusercontent.com/sybolzizek/animweaver/main/showcase/final/tifa.mp4) |
+
+| **04　Johnny Silverhand**　 ·　 Face reconstruction | **05　Leon S. Kennedy**　 ·　 Costume |
+| :--- | :--- |
+| [![Johnny Silverhand · synchronized clay and final renders](https://raw.githubusercontent.com/sybolzizek/animweaver/main/showcase/wipe/johnny.webp)](https://raw.githubusercontent.com/sybolzizek/animweaver/main/showcase/wipe/johnny.mp4) | [![Leon S. Kennedy · synchronized clay and final renders](https://raw.githubusercontent.com/sybolzizek/animweaver/main/showcase/wipe/leon.webp)](https://raw.githubusercontent.com/sybolzizek/animweaver/main/showcase/wipe/leon.mp4) |
+| 6.50 s · DeepSeek Flash reconstructed the face. The clay pass reveals the eyes behind the tinted lenses. | 6.50 s · Track the shoulder seam, leather grain and shearling as the jacket turns. |
+| [**Play split**](https://raw.githubusercontent.com/sybolzizek/animweaver/main/showcase/wipe/johnny.mp4) · [Side by side](https://raw.githubusercontent.com/sybolzizek/animweaver/main/showcase/compare/johnny.mp4) · [Clay](https://raw.githubusercontent.com/sybolzizek/animweaver/main/showcase/clay/johnny.mp4) · [Final](https://raw.githubusercontent.com/sybolzizek/animweaver/main/showcase/final/johnny.mp4) | [**Play split**](https://raw.githubusercontent.com/sybolzizek/animweaver/main/showcase/wipe/leon.mp4) · [Side by side](https://raw.githubusercontent.com/sybolzizek/animweaver/main/showcase/compare/leon.mp4) · [Clay](https://raw.githubusercontent.com/sybolzizek/animweaver/main/showcase/clay/leon.mp4) · [Final](https://raw.githubusercontent.com/sybolzizek/animweaver/main/showcase/final/leon.mp4) |
+
+[Shot notes and credits](showcase/NOTES.md) · [Clay gallery](showcase/README.md) · [Chinese production notes](showcase/PRODUCTION.zh-CN.md)
+
+**Frame viewer**　Open <code>index.html</code> in a local checkout. Select a film and choose **Play split** to drag the boundary or step one frame at a time. **Compare** shows both views in full. The [gallery](showcase/) contains the renders. Character files and reference recordings stay with the productions.
 
 ## How it works
 
-A model, a rig and a list of editor commands still leave a director’s question open. **What has to happen on the frame the punch lands?**
-
-The agent chooses the motion and camera for this particular performance. AnimWeaver supplies reusable operations for making those choices work together.
+When the director moves a fighter half a step back, the agent needs to change the footwork, reach and framing together. AnimWeaver gives the agent reusable calculations for those relationships. The project code holds the choices specific to this performance.
 
 | Direction | What the agent can do with AnimWeaver |
 | --- | --- |
@@ -40,12 +40,14 @@ The agent chooses the motion and camera for this particular performance. AnimWea
 | Let the hit register before the opponent falls back. | Anchor the [timing](operators/combat_clock.py), compress the [posed surface](operators/contact_corrective.py) and add [follow-through](operators/strike_response.py). |
 | Keep both faces readable as the camera moves in. | Frame [moving landmarks](operators/impact_lens.py) and place the [impact effect](operators/impact_finish.py) at the projected contact. |
 | Give the jacket more room at the shoulder. | Refit the [connected panels](operators/set_in_fit.py) on the posed character and keep the [grain and seams](operators/garment_grain.py) attached. [See Leon’s measurements.](showcase/NOTES.md#leather-close-ups) |
+| Keep the costume clear of skin through a turn. | Sample [body and garment motion](operators/body_bind.py), measure [layer contact](operators/garment_motion.py) and check visible skin in [Cycles passes](operators/surface_edit/render_gate.py). |
 
-### Working with other tools
+### From an asset to an editable shot
 
-- **Assets.** Start with references, construct geometry in code or import a GLB from a tool such as [Tripo](https://www.tripo3d.ai/product-doc/studio/module-post-processing/rigging-animation). Use its existing rig and clips where suitable. The agent can adapt the performance to a particular partner, prop, costume and camera.
-- **Editors.** An editor’s MCP exposes operations to an agent. AnimWeaver adds production methods the agent can combine across shots. [Blender](docs/BLENDER-INTEGRATION.md) handles native scene work, simulation and rendering. Three.js runs editable scenes in the browser. Studios using [Unreal Editor](https://dev.epicgames.com/documentation/unreal-engine/unreal-mcp-in-unreal-editor) can bring compatible exports into their own pipeline. AnimWeaver ships no Unreal plug-in.
-- **Creative decisions.** The agent authors the shot in project code. A solution to a recurring problem, such as keeping a sleeve attached during a shoulder adjustment, belongs in the shared tools. The next character can use the same method with different proportions, clothing and choreography.
+- **Starting material**　Bring a rigged GLB from [Tripo](https://www.tripo3d.ai/) or an artist, or build from [portrait references](operators/portrait_run/PIPELINE.md) and [parametric patterns](operators/SPACE.md). Existing rigs and clips can supply the starting performance.
+- **Direction**　The agent chooses the character, action and composition. AnimWeaver connects measurements, rig bindings, constraints and shot timing in code. A change to shoulder width can feed the sleeve fit and the next contact check.
+- **Execution**　MCP gives the agent access to tools. [Blender](docs/BLENDER-INTEGRATION.md) handles native scenes, simulation and rendering. [Three.js](docs/KERNEL-GUIDE.md) runs browser scenes. Unreal projects can import compatible exports through their own pipeline.
+- **Review on main**　The [render review tools](operators/SPACE.md) compare protected regions across cameras and can trace visible defects back to mesh surfaces. A director still judges the likeness, silhouette and performance. The gallery films predate this review pass.
 
 ## Quick start
 
