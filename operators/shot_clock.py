@@ -1,7 +1,71 @@
-"""Retime periodic environment drivers without changing the actors' scene clock."""
+"""Shot-local source clocks for rendering, and independent environment clocks."""
 
 import re
 import math
+from bisect import bisect_right
+from operator import index
+
+
+def take_samples(first, last, count, *, ease=(0.0, 0.0)):
+    """Map a cut's display frames to inclusive source times without frame holds.
+
+    Call once per continuous take. Each ease value is the fraction of the shot
+    used for a linear velocity ramp at that end. Zero gives constant speed.
+    Integrating the ramps keeps the same speed at both joins. For a single
+    frame, sample the in point. A reversed range plays backwards.
+    """
+    count = index(count)
+    first, last = float(first), float(last)
+    a, b = map(float, ease)
+    if count < 1 or not all(map(math.isfinite, (first, last, a, b))):
+        raise ValueError("Expected a positive count and finite shot parameters")
+    if min(a, b) < 0 or a + b > 1:
+        raise ValueError("Ease fractions must be non-negative and sum to at most 1")
+    if count == 1:
+        return (first,)
+    area = 1 - (a + b) / 2
+
+    def phase(u):
+        if u < a:
+            return u * u / (2 * a * area)
+        if u > 1 - b:
+            return 1 - (1 - u) ** 2 / (2 * b * area)
+        return (u - a / 2) / area
+
+    middle = (first + (last - first) * phase(i / (count - 1)) for i in range(1, count - 1))
+    return (first, *middle, last)
+
+
+def sample_window(track, time):
+    """Interpolate one shot's measured crop at source time, including JSON keys.
+
+    Refuse samples outside the track. Missing handles must not silently
+    turn into still frames or interpolate into the next cut.
+    """
+    keys = sorted((float(t), tuple(map(float, row))) for t, row in track.items())
+    if not keys or not math.isfinite(time):
+        raise ValueError("Expected a window track and finite source time")
+    times = [t for t, _ in keys]
+    if len(set(times)) != len(keys) or any(
+        len(row) != 3 or not all(map(math.isfinite, (t, *row))) or row[2] <= 0
+        for t, row in keys
+    ):
+        raise ValueError("Expected unique times and finite x, y, positive size")
+    if not times[0] <= time <= times[-1]:
+        raise ValueError("Source time outside crop track")
+    i = bisect_right(times, time) - 1
+    left, start = keys[i]
+    if left == time:
+        return start
+    right, end = keys[i + 1]
+    u = (time - left) / (right - left)
+    return tuple(x + (y - x) * u for x, y in zip(start, end))
+
+
+def set_source_time(scene, time):
+    """Evaluate the original animation at fractional time, including pre-roll."""
+    frame = math.floor(time)
+    scene.frame_set(frame, subframe=time - frame)
 
 
 def segments(marks):

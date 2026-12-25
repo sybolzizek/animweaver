@@ -6,7 +6,7 @@ from mathutils import Vector, Quaternion
 from operators.contact_dock import orientation
 from operators.hand_reach import rig_for
 from operators.sheltered_contact import sustain, finger_pad
-from operators.contact_view import clear_insert
+from operators.contact_view import clear_insert, surface_insert
 
 
 def empty(name):
@@ -68,6 +68,37 @@ def cut():
         assert abs(x)+abs(y)<1e-5 and abs(z+2)<1e-5
 
 
+def detail():
+    from bpy_extras.object_utils import world_to_camera_view
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    s = bpy.context.scene
+    bpy.ops.object.camera_add(location=(0, -2, .1))
+    cam = s.camera = bpy.context.object
+    cam.rotation_mode = 'QUATERNION'
+    cam.rotation_quaternion = (-cam.location).to_track_quat('-Z', 'Y')
+    cam.data.shift_x, cam.data.shift_y = .16, -.07
+    bpy.ops.mesh.primitive_cube_add(size=1)
+    item = bpy.context.object
+    item.scale = (1.4, .3, 1)
+    bpy.context.view_layer.update()
+    anchor, poses = surface_insert(s, cam, item, [-12, 0, 12])
+    assert anchor.x > .1 and abs(anchor.y + .15) < 1e-5
+    assert (cam.location - poses[1].translation).length < 1e-5
+    for pose in poses:
+        cam.matrix_world = pose
+        bpy.context.view_layer.update()
+        uv = world_to_camera_view(s, cam, anchor)
+        assert abs(uv.x - .5) + abs(uv.y - .5) < 1e-5
+    for angle in (180, float("nan")):
+        try:
+            surface_insert(s, cam, item, [angle])
+        except ValueError:
+            pass
+        else:
+            raise AssertionError("Invalid or occluded angle accepted")
+
+
+detail()
 exercise('L')
 exercise('R')
 cut()

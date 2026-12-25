@@ -3,6 +3,7 @@
 import numpy as np
 
 from . import surface_fields as sf
+from .shot_clock import set_source_time
 
 
 def _read(items, prop, width=3, dtype="f"):
@@ -357,7 +358,7 @@ def recover_folds(
 def evaluate_folds(scene, obj, frames, *, slot=0, paired=False, **options):
     """Sample a bound, topology-preserving garment before any render overrides.
 
-    Returns local coordinates keyed by frame. The object and the source pose
+    Returns local coordinates keyed by source time, including subframes. The object and the source pose
     remain live. Use on meshes with metre scene units and a fixed object scale.
     """
     import bpy
@@ -376,7 +377,7 @@ def evaluate_folds(scene, obj, frames, *, slot=0, paired=False, **options):
     samples = {}
     try:
         for frame in frames:
-            scene.frame_set(frame)
+            set_source_time(scene, frame)
             bpy.context.view_layer.update()
             evaluated = obj.evaluated_get(bpy.context.evaluated_depsgraph_get())
             if len(evaluated.data.vertices) != len(rest) or not np.array_equal(
@@ -400,36 +401,65 @@ def evaluate_folds(scene, obj, frames, *, slot=0, paired=False, **options):
     return samples
 
 
+def _fold_peak(key, begin, time, end):
+    if begin == time - 1 and end == time + 1:
+        for t, value in ((begin, 0), (time, 1), (end, 0)):
+            key.value = value
+            key.keyframe_insert("value", frame=t)
+        return
+
+    # Seed the correct action slot. Repeated keyframe_insert or FCurve.update
+    # merges keys less than .01 frames apart, leaving whole poses switched on.
+    key.keyframe_insert("value", frame=time)
+    keys = key.id_data
+    action = keys.animation_data.action
+    path = key.path_from_id("value")
+    if hasattr(action, "fcurve_ensure_for_datablock"):
+        curve = action.fcurve_ensure_for_datablock(keys, path)
+    else:
+        curve = action.fcurves.find(path)
+    points = curve.keyframe_points
+    points.add(2)
+    points.foreach_set("co", (begin, 0, time, 1, end, 0))
+    for point in points:
+        point.interpolation = "LINEAR"
+    if hasattr(points, "handles_recalc"):
+        points.handles_recalc()
+
+
 def pose_copy(scene, obj, samples):
     """Create a render copy from local samples. The source rig remains intact.
 
     Set the original's render visibility separately after any scene isolation.
-    Only use this for explicitly sampled integer frames.
+    Only the explicitly sampled times are guaranteed. Neighboring keys
+    within a frame must not contribute at the next exposure.
     """
     if not samples or any(
-        not isinstance(k, int)
+        not isinstance(k, (int, float)) or not np.isfinite(k)
         or np.shape(v) != (len(obj.data.vertices), 3)
         or not np.isfinite(v).all()
         for k, v in samples.items()
     ):
         raise ValueError(
-            "expected finite coordinates per mesh vertex and integer frame"
+            "expected finite coordinates per mesh vertex and source time"
         )
+    times = sorted(samples)
+    # Blender evaluates F-Curves at single precision with a 1e-4 frame tolerance.
+    if np.any(np.diff(np.asarray(times, dtype="f")) <= 1e-4):
+        raise ValueError("Source times too close for Blender to resolve distinct poses")
     copy = obj.copy()
     copy.data = obj.data.copy()
     scene.collection.objects.link(copy)
     copy.modifiers.clear()
     copy.shape_key_clear()
-    first = min(samples)
+    first = times[0]
     copy.data.vertices.foreach_set("co", np.asarray(samples[first], "f").ravel())
     copy.data.update()
     copy.shape_key_add(name="Basis", from_mix=False)
-    for f in sorted(samples):
-        if f == first:
-            continue
+    for i, f in enumerate(times[1:], 1):
         k = copy.shape_key_add(name=f"Fold {f}", from_mix=False)
         k.data.foreach_set("co", np.asarray(samples[f], "f").ravel())
-        for offset, value in ((-1, 0), (0, 1), (1, 0)):
-            k.value = value
-            k.keyframe_insert("value", frame=f + offset)
+        begin = max(f - 1, times[i - 1])
+        end = min(f + 1, times[i + 1]) if i + 1 < len(times) else f + 1
+        _fold_peak(k, begin, f, end)
     return copy

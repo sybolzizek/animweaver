@@ -8,6 +8,7 @@ import numpy as np
 root = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(root))
 from operators import garment_grain as gg  # noqa: E402
+from operators.shot_clock import set_source_time, take_samples  # noqa: E402
 
 
 def check():
@@ -49,6 +50,36 @@ def check():
         )
     assert ob.data.shape_keys.key_blocks["Stretch"].value == 1
     assert np.max(abs(samples[2] - samples[1])) > 0.02
+    set_source_time(scene, 1.625)
+    times = (*take_samples(1, 2, 6, ease=(.12,.2)), 4)
+    dense = gg.evaluate_folds(scene, ob, times)
+    assert scene.frame_current == 1 and scene.frame_subframe == .625
+    assert np.max(abs(dense[times[2]] - dense[times[3]])) > .001
+    second = gg.pose_copy(scene, ob, dense)
+    for t, expected in dense.items():
+        set_source_time(scene, t)
+        mesh = second.evaluated_get(bpy.context.evaluated_depsgraph_get()).data
+        np.testing.assert_allclose(gg._read(mesh.vertices, "co"), expected, atol=2e-6)
+
+    # The final two poses in the documented slow motion are only .00838 frames
+    # apart. A merged peak can leak the last shape into the entire take.
+    times = take_samples(254, 277, 83, ease=(.06, .24))
+    key.value = 0
+    key.keyframe_insert("value", frame=254)
+    key.value = 1
+    key.keyframe_insert("value", frame=277)
+    slow = gg.evaluate_folds(scene, ob, times)
+    assert np.max(abs(slow[277] - slow[254])) > .02
+    replay = gg.pose_copy(scene, ob, slow)
+    for t, expected in slow.items():
+        set_source_time(scene, t)
+        mesh = replay.evaluated_get(bpy.context.evaluated_depsgraph_get()).data
+        np.testing.assert_allclose(
+            gg._read(mesh.vertices, "co"), expected, atol=2e-6, err_msg=f"frame {t}"
+        )
+    for a, b in ((1, 1.00001), (65536, 65536.001)):
+        with np.testing.assert_raises_regex(ValueError, "too close"):
+            gg.pose_copy(scene, ob, {a: slow[254], b: slow[277]})
 
     # A stretched panel with a matching inner sheet and one pinned seam vertex.
     layer = np.array([[0.0, 0.0, 0.0], [0.02, 0, 0], [0.02, 0.02, 0], [0, 0.02, 0]])

@@ -63,6 +63,18 @@ The session exposes its native `shot.context.fps` and `frame_count`. Export uses
 
 Ordinary authored transforms are functions of absolute time so random seeks reproduce the pose. This does not establish arbitrary seek support for simulation caches or temporal postprocessing; those require their own reset/preroll semantics. Export always samples a contiguous range in order. Set an opaque scene background for H.264; PNG can retain alpha.
 
+## Reviewing cuts and slow motion
+
+An MP4 can report 24 fps while showing the same pose for three consecutive frames. To inspect a constant-rate edit with FFprobe and OpenCV, run the following from a checkout. Supply the zero-based first frame of each new shot after the first.
+
+```sh
+python -m operators.pose_compare showcase/final/johnny.mp4 --cuts 35 55 73
+```
+
+The [cadence report](../operators/pose_compare.py) excludes transitions at those cuts. It counts adjacent pairs whose mean absolute difference is below 0.5 gray levels on a reduced frame. Use `--threshold` to adjust this. For a long hold it also checks drift from the first frame in the run. Review the reported intervals against the edit. Noise can mask a repeated pose, a slow camera can trigger near matches, and deliberate hit stops should remain in place.
+
+When a hold is unintentional, sample the source scene over the available frames of each continuous take. See [Blender integration](BLENDER-INTEGRATION.md#retiming-a-shot). Keep the source times, crop track and cut list identical for the clay and final passes.
+
 ## Optional native operators
 
 `operators/asset-repack.mjs` is a Node-only, explicit GLB repair helper using

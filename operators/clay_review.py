@@ -1,5 +1,7 @@
 """Neutral shading for a disposable Blender review session. Does not save the scene."""
 
+import math
+
 _SURFACES = {"MESH", "CURVE", "CURVES", "SURFACE", "FONT", "META"}
 
 
@@ -34,12 +36,15 @@ def _replace(obj, mat, retain=()):
     return count
 
 
-def square_camera(scene, source, camera, window, *, film=(1440, 608)):
+def square_camera(scene, source, camera, window, *, film=(1440, 608), inherit_focus=False):
     """Match a square window of a horizontal-fit perspective shot, in source pixels.
 
     Use a separate camera to avoid changing the animated optics. Re-rendering an
     inset this way retains the original perspective even for off-axis details.
     Window is (center_x, center_y, side) from the top left, in square pixels.
+    With inherit_focus, crop the sensor gate at the original focal length.
+    This keeps the physical pupil and animated focus plane in the render.
+    Otherwise leave the review camera's depth of field under caller control.
     """
     x, y, size = window
     width, height = film
@@ -47,6 +52,7 @@ def square_camera(scene, source, camera, window, *, film=(1440, 608)):
     if (
         data.type != "PERSP"
         or data.sensor_fit == "VERTICAL"
+        or not all(map(math.isfinite, (x, y, size, width, height)))
         or min(width, height, size) <= 0
     ):
         raise ValueError("Expected horizontal perspective and a positive crop size")
@@ -54,13 +60,25 @@ def square_camera(scene, source, camera, window, *, film=(1440, 608)):
         raise ValueError("Portrait film requires explicit horizontal sensor fit")
     if camera == source or camera.data == source.data:
         raise ValueError("Camera and data must be independent of the original")
+    gate = data.sensor_width * size / width if inherit_focus else data.sensor_width
+    # The sensor slider's soft maximum can be smaller than a valid film gate.
+    if inherit_focus:
+        sensor = camera.data.bl_rna.properties["sensor_width"]
+        if not sensor.hard_min <= gate <= sensor.hard_max:
+            raise ValueError("Cropped gate outside Blender sensor limits")
     camera.matrix_world = source.matrix_world.copy()
     camera.data.type = "PERSP"
     camera.data.sensor_fit = "HORIZONTAL"
-    camera.data.sensor_width = data.sensor_width
+    camera.data.sensor_width = gate
     camera.data.clip_start = data.clip_start
     camera.data.clip_end = data.clip_end
-    camera.data.lens = data.lens * width / size
+    camera.data.lens = data.lens if inherit_focus else data.lens * width / size
+    if inherit_focus:
+        for attr in (
+            "use_dof", "focus_object", "focus_subtarget", "focus_distance",
+            "aperture_fstop", "aperture_blades", "aperture_rotation", "aperture_ratio",
+        ):
+            setattr(camera.data.dof, attr, getattr(data.dof, attr))
     camera.data.shift_x = (data.shift_x * width + x - width / 2) / size
     camera.data.shift_y = (data.shift_y * width + height / 2 - y) / size
     scene.camera = camera

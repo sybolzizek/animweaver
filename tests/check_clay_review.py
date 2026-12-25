@@ -46,6 +46,8 @@ def check():
     assert head.data.materials[1] == mesh.materials[1]
     assert clayless.material_slots[0].material == actor.material_slots[0].material
     view_layer = scene.view_layers[0]
+    camera.data.dof.use_dof = True
+    camera.data.dof.aperture_blades = 6
     for i, (x, y, side) in enumerate(
         [(720, 304, 608), (619, 387, 313), (810, 272, 455)]
     ):
@@ -56,14 +58,34 @@ def check():
         points = [Vector(p) for p in [(0.2, -0.15, -2), (-0.3, 0.12, -3), (0, 0, -4)]]
         source_uv = [world_to_camera_view(scene, camera, p) for p in points]
         scene.render.resolution_x = scene.render.resolution_y = 800
-        square_camera(scene, camera, crop, (x, y, side), film=(1440, 608))
-        view_layer.update()
-        for p, uv in zip(points, source_uv):
-            dest = world_to_camera_view(scene, crop, p)
-            assert abs((dest.x - 0.5) * side + x - uv.x * 1440) < 0.002
-            assert abs((0.5 - dest.y) * side + y - (1 - uv.y) * 608) < 0.002
+        camera.data.dof.focus_distance = 1.5 + i
+        camera.data.dof.aperture_fstop = 4 + i
+        for inherit in (False, True):
+            crop.data.dof.use_dof = False
+            square_camera(scene, camera, crop, (x, y, side), inherit_focus=inherit)
+            view_layer.update()
+            for p, uv in zip(points, source_uv):
+                dest = world_to_camera_view(scene, crop, p)
+                assert abs((dest.x - 0.5) * side + x - uv.x * 1440) < 0.002
+                assert abs((0.5 - dest.y) * side + y - (1 - uv.y) * 608) < 0.002
+            assert crop.data.dof.use_dof == inherit
+            if inherit:
+                assert crop.data.lens == camera.data.lens
+                assert crop.data.dof.focus_distance == 1.5 + i
+                assert crop.data.dof.aperture_fstop == 4 + i
+                assert crop.data.dof.aperture_blades == 6
         assert locked == (camera.data.lens, camera.data.shift_x, camera.data.shift_y)
         assert sum(o.type == "LIGHT" and not o.hide_render for o in scene.objects) == 3
+    camera.data.sensor_width = 120
+    square_camera(scene, camera, crop, (720, 304, 1320), inherit_focus=True)
+    assert abs(crop.data.sensor_width - 110) < 1e-5
+    for invalid in ((720, 304, 1), (float("nan"), 304, 300)):
+        try:
+            square_camera(scene, camera, crop, invalid, inherit_focus=True)
+        except ValueError:
+            assert abs(crop.data.sensor_width - 110) < 1e-5
+        else:
+            raise AssertionError("Invalid sensor crop accepted")
     try:
         square_camera(scene, camera, camera, (720, 304, 608))
     except ValueError:

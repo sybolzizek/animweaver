@@ -1,10 +1,13 @@
 """Frame-locked review of a native take against a cropped gameplay recording."""
 
 from __future__ import annotations
+from collections import Counter
 from fractions import Fraction
+from numbers import Integral
 from pathlib import Path
 import subprocess
 import json
+import math
 
 
 def probe(path):
@@ -29,6 +32,96 @@ def probe(path):
         width=int(s["width"]),
         height=int(s["height"]),
         duration=float(s["duration"]),
+    )
+
+
+def cadence(path, *, cuts=(), threshold=0.5):
+    """Describe a CFR take without passing or failing creative holds.
+
+    Cuts are zero-based starts of new shots. Intervals are [start, stop).
+    near_pairs counts consecutive thumbnail luma differences below threshold
+    (0..255 units). A held run also stays close to its first exposure so a
+    gradual pan won't be mistaken for a long freeze. run_lengths maps frames
+    per exposure to occurrences, including single frames.
+    """
+    import cv2 as cv
+
+    if not math.isfinite(threshold) or threshold <= 0:
+        raise ValueError("Expected a positive finite luma threshold")
+    info = probe(path)
+    fps = float(info["rate"])
+    bounds = (0, *cuts, info["count"])
+    if not all(isinstance(i, Integral) and not isinstance(i, bool) for i in bounds):
+        raise ValueError("Expected integer cut indices")
+    bounds = tuple(map(int, bounds))
+    if fps <= 0 or any(i >= j for i, j in zip(bounds, bounds[1:])):
+        raise ValueError("Expected positive fps and increasing cuts inside the take")
+    w, h = info["width"], info["height"]
+    scale = min(1, 240 / max(w, h))
+    size = (max(1, round(scale * w)), max(1, round(scale * h)))
+
+    def stats(total, pairs, lengths, longest):
+        return dict(
+            pair_count=total,
+            near_pairs=pairs,
+            near_ratio=pairs / total if total else None,
+            run_lengths=dict(sorted(lengths.items())),
+            longest_hold=longest,
+        )
+
+    def close(a, b):
+        return cv.mean(cv.absdiff(a, b))[0] < threshold
+
+    def read(i):
+        ok, frame = clip.read()
+        if not ok:
+            raise ValueError(f"Missing frame {i} in {path}")
+        gray = cv.cvtColor(frame, cv.COLOR_BGR2GRAY)
+        return cv.resize(gray, size, interpolation=cv.INTER_AREA)
+
+    shots = []
+    histogram = Counter()
+    peak = None
+    clip = cv.VideoCapture(str(path))
+    try:
+        for start, stop in zip(bounds, bounds[1:]):
+            pairs = 0
+            lengths = Counter()
+            previous = anchor = read(start)
+            first, best, length = start, start, 1
+            for i in range(start + 1, stop):
+                image = read(i)
+                near = close(previous, image)
+                pairs += int(near)
+                if not near or not close(anchor, image):
+                    lengths[i - first] += 1
+                    anchor, first = image, i
+                previous = image
+                if i - first + 1 > length:
+                    best, length = first, i - first + 1
+            lengths[stop - first] += 1
+            longest = None
+            if length > 1:
+                longest = dict(
+                    start=best, stop=best + length, frames=length, seconds=length / fps
+                )
+                if peak is None or length > peak["frames"]:
+                    peak = longest
+            histogram.update(lengths)
+            summary = stats(stop - start - 1, pairs, lengths, longest)
+            shots.append(dict(start=start, stop=stop, **summary))
+        if clip.grab():
+            raise ValueError(f"Unexpected frames after {info['count']} in {path}")
+    finally:
+        clip.release()
+    total = sum(s["pair_count"] for s in shots)
+    near = sum(s["near_pairs"] for s in shots)
+    return dict(
+        fps=fps,
+        frames=info["count"],
+        threshold=threshold,
+        shots=shots,
+        **stats(total, near, histogram, peak),
     )
 
 
@@ -210,4 +303,19 @@ def verify(take, normal, slow):
         minimum_std=float(data[:, 1].min()),
         max_pair_mae=float(data[:, 2].max()),
         max_take_mae=float(data[:, 3].max()),
+    )
+
+
+if __name__ == "__main__":
+    import argparse
+
+    parser = argparse.ArgumentParser(description=cadence.__doc__)
+    parser.add_argument("video", type=Path)
+    parser.add_argument("--cuts", nargs="+", type=int, default=[])
+    parser.add_argument("--threshold", type=float, default=0.5)
+    args = parser.parse_args()
+    print(
+        json.dumps(
+            cadence(args.video, cuts=args.cuts, threshold=args.threshold), indent=2
+        )
     )

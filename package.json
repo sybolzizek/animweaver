@@ -1,6 +1,6 @@
 {
   "name": "animweaver",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "license": "MIT",
   "description": "Animation creation toolkit for agents, from artwork and character authoring to motion, compositing and delivery",
   "repository": {

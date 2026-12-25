@@ -9,10 +9,45 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from operators.shot_bridge import coverage_interval, protect_top, two_depth_gate
 from operators.exposure_trail import ExposureTrail
-from operators.shot_clock import segments, retime_rain
+from operators.shot_clock import (
+    segments, retime_rain, take_samples, sample_window, set_source_time,
+)
 
 
 class TimelineChecks(unittest.TestCase):
+    def test_display_clock(self):
+        forward = take_samples(254, 277, 83, ease=(.06, .24))
+        self.assertEqual((forward[0], forward[-1], len(forward)), (254, 277, 83))
+        steps = np.diff(forward)
+        self.assertTrue(np.all(steps > 0))
+        self.assertLess(steps[0], steps[20])
+        self.assertLess(steps[-1], steps[20])
+        np.testing.assert_allclose(forward, take_samples(277, 254, 83, ease=(.24,.06))[::-1])
+        self.assertEqual(take_samples(0, 3, 1), (0,))
+        self.assertEqual(take_samples(4, 4, 3), (4, 4, 4))
+        self.assertEqual(take_samples(1, 2, 3), (1, 1.5, 2))
+        self.assertEqual(take_samples(2, 3, 2, ease=(0,1)), (2, 3))
+        with self.assertRaises(ValueError):
+            take_samples(0, 1, 0)
+        for ramp in ((-.1, 0), (.6, .6), (float("inf"), 0)):
+            with self.assertRaises(ValueError):
+                take_samples(0, 1, 2, ease=ramp)
+        seen = []
+        scene = SimpleNamespace(frame_set=lambda f, *, subframe: seen.append((f, subframe)))
+        set_source_time(scene, -.25)
+        self.assertEqual(seen, [(-1, .75)])
+
+    def test_source_crop_track(self):
+        track = {"101":[611,352,512], "99":[607,350,520]}
+        self.assertEqual(sample_window(track, 99.5), (608,350.5,518))
+        self.assertEqual(sample_window(track, 101), (611,352,512))
+        with self.assertRaises(ValueError):
+            sample_window(track, 101.01)
+        with self.assertRaises(ValueError):
+            sample_window({**track, 101: [100,200,300]}, 100)
+        with self.assertRaises(ValueError):
+            sample_window({1:[40,40,0]}, 1)
+
     def test_available_handles(self):
         self.assertEqual(coverage_interval((20, 50), (26, 48), (24, 51)), (26, 50))
         self.assertEqual(coverage_interval((20, 50), (26, 48), (24, 49)), (26, 48))
