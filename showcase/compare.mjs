@@ -3,8 +3,15 @@
 import assert from 'node:assert/strict';
 import {execFileSync} from 'node:child_process';
 import {existsSync, mkdirSync} from 'node:fs';
+import {resolve} from 'node:path';
+import {parseArgs} from 'node:util';
 
-const cwd = import.meta.dirname;
+const {values, positionals} = parseArgs({
+  options: {root:{type:'string'},wipe:{type:'boolean'}}, allowPositionals:true
+});
+const cwd = values.root ? resolve(values.root) : import.meta.dirname;
+const studies = ['jamie','mo-yuan','tifa','johnny','leon'];
+for (const id of positionals) assert(studies.includes(id), 'Unknown study: ' + id);
 const font = [
   process.env.ANIMWEAVER_LABEL_FONT,
   'C:/Windows/Fonts/consolab.ttf',
@@ -31,20 +38,27 @@ function label(text, x, color) {
   ];
 }
 
-mkdirSync(new URL('compare/',import.meta.url), {recursive:true});
-for (const id of ['jamie','mo-yuan','tifa','johnny','leon']) {
+const folder = values.wipe ? 'wipe' : 'compare';
+mkdirSync(resolve(cwd, folder), {recursive:true});
+for (const id of positionals.length ? new Set(positionals) : studies) {
   const clay = 'clay/' + id + '.mp4', final = 'final/' + id + '.mp4';
-  const name = 'compare/' + id;
+  const name = folder + '/' + id;
   const source = timing(clay);
   assert.deepEqual(timing(final),source,'Frame alignment mismatch in ' + id);
-  const width = source.width * 2;
+  const width = values.wipe ? source.width : source.width * 2;
+  assert.equal(width % 4, 0, 'Half-frame crops must align to chroma samples');
+  const join = values.wipe
+    ? '[0:v]crop=iw/2:ih:0:0[left];[1:v]crop=iw/2:ih:iw/2:0[right];[left][right]'
+    : '[0:v][1:v]';
   const filters = [
-    '[0:v][1:v]hstack=inputs=2',
-    `drawbox=x=${source.width-1}:y=0:w=2:h=ih:color=0x100f14@0.85:t=fill`,
+    join+'hstack=inputs=2',
+    `drawbox=x=${width/2-1}:y=0:w=2:h=ih:color=${values.wipe ? '0xffefd4@0.80' : '0x100f14@0.85'}:t=fill`,
     ...label('CLAY',20,'0xfff7eb'), ...label('FINAL',width-138,'0xff5028'),
     'split=2[film][small]'
   ].join(',');
-  const preview = id === 'jamie' ? 'fps=10,scale=1024:288' : 'fps=12,scale=768:384';
+  const preview = values.wipe
+    ? (id === 'jamie' ? 'fps=10,scale=768:432' : 'fps=12,scale=448:448')
+    : (id === 'jamie' ? 'fps=10,scale=1024:288' : 'fps=12,scale=768:384');
   execFileSync('ffmpeg', [
     '-v','error','-xerror','-y','-threads','2','-i',clay,'-threads','2','-i',final,
     '-filter_complex_threads','2','-filter_complex',filters+';[small]'+preview+':flags=lanczos,format=bgra[web]',

@@ -1,4 +1,4 @@
-[![AnimWeaver · 杰米完整连招，左侧白模，右侧终渲](compare/jamie.webp)](compare/jamie.mp4)
+[![AnimWeaver · 杰米完整连招，左半幅白模，右半幅终渲](wipe/jamie.webp)](wipe/jamie.mp4)
 
 [白模与终渲同步对比](../README.md#character-studies)　/　[白模单独播放](README.md)　/　[镜头说明与素材署名](NOTES.md)　/　[安装与使用](../README.md#quick-start)
 
@@ -12,7 +12,7 @@
 
 ## 一拳落下时，哪些东西要同时发生？
 
-[杰米的同步对比视频](compare/jamie.mp4)共 474 帧，左侧是白模，右侧是终渲。打开本地仓库根目录的 `index.html`，选中杰米，点击 **Compare**。在最后一次转身时暂停，用左右箭头按钮逐帧查看，也可以切换到 **Clay** 或 **Final** 单独看同一帧。
+[杰米的同帧分屏视频](wipe/jamie.mp4)共 474 帧，左半幅是白模，右半幅是终渲。另有[双画面并排版](compare/jamie.mp4)。打开本地仓库根目录的 `index.html`，选中杰米，点击 **Wipe** 就能拖动分界线。在最后一次转身时暂停，用左右箭头按钮逐帧检查拳头、肩部和特效的相对位置。**Compare** 并排显示两幅完整画面，**Clay** 和 **Final** 分别显示单独的白模和终渲。
 
 1. **先看身体。** 支撑脚踩住地面，躯干转开，胸廓展开，拳头落到对手背上。换一个身高或站位，腕部要去的位置、肩的行程、镜头里两个人的遮挡都会变。Agent 可以组合[足底支撑](../operators/footwork.py)、[双人动作求解](../operators/partner_motion.py)和[接触检查](../src/three-shot-inspector.mts)。
 2. **再看时间。** 哪一帧碰到，哪里停顿，对手何时被带出去，都影响打击感。用[动作时序](../operators/combat_clock.py)确定接触时刻，再分别处理[表面受压](../operators/contact_corrective.py)和[身体惯性](../operators/strike_response.py)。

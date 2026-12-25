@@ -44,16 +44,28 @@
       <strong id="now"></strong>
       <div class="passes" role="group" aria-label="Render view">
         <button data-pass="compare">Compare</button>
+        <button data-pass="wipe">Wipe</button>
         <button data-pass="clay">Clay</button>
         <button data-pass="final">Final</button>
       </div>
       <button class="close" aria-label="Close player">×</button>
     </div>
-    <video controls playsinline preload="metadata"></video>
+    <div class="screen">
+      <video controls playsinline preload="metadata"></video>
+      <div class="split">
+        <canvas aria-hidden="true"></canvas>
+        <input id="divider" type="range" value="50" aria-label="Clay on the left, final on the right">
+        <i aria-hidden="true"></i>
+      </div>
+    </div>
     <div class="bar bottom">
       <button class="step" data-step="-1" aria-label="Previous frame">←</button>
       <output></output>
       <button class="step" data-step="1" aria-label="Next frame">→</button>
+      <div class="transport">
+        <button class="step" id="toggle">Play</button>
+        <input type="range" id="playhead" min="1" value="1" aria-label="Frame">
+      </div>
       <a class="mp4" href="showcase/compare/jamie.mp4">Open MP4 ↗</a>
     </div>
   </dialog>

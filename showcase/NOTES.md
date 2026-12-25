@@ -2,7 +2,7 @@
 
 [Clay vs. final](../README.md#character-studies)  /  [Clay renders](README.md)  /  [中文制作说明](PRODUCTION.zh-CN.md)
 
-Each title opens a full-length comparison MP4 with clay on the left and the final render on the right. Both views retain their original resolution, frame timing and camera cuts. Open `index.html` from a local checkout to step through the shots and switch between **Compare**, **Clay** and **Final** at the same frame.
+Each title opens a full-length comparison MP4 with clay on the left and the final render on the right. Both views retain their original resolution, frame timing and camera cuts. Open [the player](../index.html) from a local checkout, choose **Compare**, then **Wipe** to drag the boundary across the same frame. Both halves come from one decoded comparison frame. In **Wipe**, **Open MP4** opens the fixed 50% split. **Clay** and **Final** show the standalone renders.
 
 | Shot | Frames | Time | What to watch |
 | --- | ---: | ---: | --- |
@@ -10,11 +10,25 @@ Each title opens a full-length comparison MP4 with clay on the left and the fina
 | [Mo Yuan](compare/mo-yuan.mp4) | 156 at 24 fps | 6.50 s | The camera moves from one three-quarter view through the front to the opposite side. Follow the brow, nose and cheek of the Donnie Yen portrait. |
 | [Tifa Lockhart](compare/tifa.mp4) | 150 at 24 fps | 6.25 s | The eyelids close, the mouth relaxes and the eyes refocus. A second angle follows the head through the dodge and turn. |
 | [Johnny Silverhand](compare/johnny.mp4) | 156 at 24 fps | 6.50 s | Removing the tinted lenses reveals the reconstructed eyes. The final lighting picks out the rims, the lighter and the hand shielding the flame. |
-| [Leon S. Kennedy](compare/leon.mp4) | 156 at 24 fps | 6.50 s | A moving highlight describes the shearling collar and leather shoulder. Two inserts hold on the grain, seams and cuff. |
+| [Leon S. Kennedy](compare/leon.mp4) | 156 at 24 fps | 6.50 s | Two short camera arcs reveal the collar fibers, shoulder seam and folds inside the elbow. |
 
-Jamie’s comparison is 2304 × 648. The four portrait comparisons are 1600 × 800. The silent WebP previews sample the comparisons at 10 fps for Jamie and 12 fps for the portraits. The single-view previews use 12 fps for Jamie and 10 fps for the portraits.
+Jamie’s comparison is 2304 × 648. The four portrait comparisons are 1600 × 800. The silent WebP previews sample the comparisons at 10 fps for Jamie and 12 fps for the portraits. Use the MP4s to review timing.
 
-Jamie’s comparison and final MP4s share the same AAC effects mix made with two Sound stems. All clay passes and all versions of the four portraits are silent. The closing **剧终** lettering uses an alpha mask extracted from frame 1331 of the supplied recording. The gallery contains no gameplay track or game audio.
+The [homepage](../README.md#character-studies) uses a fixed 50% split. The left half of the clay render and the right half of the final render meet at the same pixel position in each frame. The [split films](wipe/) retain the original frame size, 1152 × 648 for Jamie and 800 × 800 for each portrait.
+
+Jamie’s split, side-by-side and final MP4s share the same AAC effects mix made with two Sound stems. All clay passes and all versions of the four portraits are silent. The closing **剧终** lettering uses an alpha mask extracted from frame 1331 of the supplied recording. The gallery contains no gameplay track or game audio.
+
+## Shot timing
+
+The following display ranges are zero-based and inclusive. The [shot clock](../operators/shot_clock.py) evaluates the original Blender keys at fractional times within each cut. The clay and final cameras use the same framing. The final passes for Tifa and Johnny also inherit the source lens and focus.
+
+| Study | Display frames | Source |
+| --- | --- | --- |
+| Tifa | 0–71, 72–149 | Reaction 1–8 and Clearance 99–129. The crop follows the measured eye track through the second shot. |
+| Johnny | 0–34, 35–54, 55–72, 73–155 | Ember 166–177, 178–185, 186–192 and 254–277. The first three cuts share a camera object with distinct positions. |
+| Leon | 0–29, 30–61, 62–108, 109–155 | The 30 existing entrance plates play once each. Draw 44–53 supplies the turn. Two 8° arcs around separate points on the jacket show the held pose at source frame 51. |
+
+In Leon’s two detail shots, the camera holds a point on the jacket in the center of the frame. Watch the highlights move across the leather and the background shift relative to the sleeve.
 
 ## Regenerating the comparisons
 
@@ -24,9 +38,14 @@ Run this from the repository root.
 
 ```sh
 node showcase/compare.mjs
+node showcase/compare.mjs --wipe
 ```
 
-For each matching pair in `showcase/clay/` and `showcase/final/`, the script checks the dimensions, duration, frame rate and every frame timestamp. It then writes the labeled MP4 and looping WebP to `showcase/compare/`, replacing previous comparisons. It copies any audio from the final pass and verifies the output video against the source timing. The two input files stay unchanged.
+The first command builds the side-by-side films in `showcase/compare/`. The second builds the split films and animated previews in `showcase/wipe/`. Run `npm run test:gallery -- --wipe-cover` with H.264-capable Chrome installed to refresh the homepage banner from frame 99 of both passes.
+
+To build a subset in a separate directory with its own `clay/` and `final/` files, run `node showcase/compare.mjs --root path/to/review tifa johnny`. This writes only those studies under `path/to/review/compare/`.
+
+For each matching pair in `showcase/clay/` and `showcase/final/`, the script checks the dimensions, duration, frame rate and every frame timestamp. It then writes the labeled MP4 and looping WebP to the selected folder, replacing previous comparisons. It copies any audio from the final pass and verifies the output video against the source timing. The two input files stay unchanged.
 
 ## Rendering a clay pass
 

@@ -1,6 +1,10 @@
-[![AnimWeaver — Agent-driven 3D animation. Compare clay and final renders of Jamie’s complete Critical Art.](https://raw.githubusercontent.com/sybolzizek/animweaver/main/showcase/final/cover.jpg)](https://raw.githubusercontent.com/sybolzizek/animweaver/main/showcase/compare/jamie.mp4)
+[![AnimWeaver · Jamie’s Critical Art, with clay and final renders split across the same frame.](https://raw.githubusercontent.com/sybolzizek/animweaver/main/showcase/wipe/cover.jpg)](https://raw.githubusercontent.com/sybolzizek/animweaver/main/showcase/wipe/jamie.mp4)
 
-[**Watch the full comparison**](https://raw.githubusercontent.com/sybolzizek/animweaver/main/showcase/compare/jamie.mp4) &nbsp; / &nbsp; [Clay pass](showcase/README.md) &nbsp; / &nbsp; [How it works](#how-it-works) &nbsp; / &nbsp; [Quick start](#quick-start) &nbsp; / &nbsp; [npm](https://www.npmjs.com/package/animweaver) &nbsp; / &nbsp; [Agent setup](#agent-setup) &nbsp; / &nbsp; [中文](showcase/PRODUCTION.zh-CN.md)
+<p align="center">
+  <a href="https://raw.githubusercontent.com/sybolzizek/animweaver/main/showcase/wipe/mo-yuan.mp4"><img src="https://raw.githubusercontent.com/sybolzizek/animweaver/main/showcase/wipe/mo-yuan.webp" width="24%" alt="Mo Yuan · Clay on the left, final on the right"></a>&thinsp;<a href="https://raw.githubusercontent.com/sybolzizek/animweaver/main/showcase/wipe/tifa.mp4"><img src="https://raw.githubusercontent.com/sybolzizek/animweaver/main/showcase/wipe/tifa.webp" width="24%" alt="Tifa Lockhart · Clay on the left, final on the right"></a>&thinsp;<a href="https://raw.githubusercontent.com/sybolzizek/animweaver/main/showcase/wipe/johnny.mp4"><img src="https://raw.githubusercontent.com/sybolzizek/animweaver/main/showcase/wipe/johnny.webp" width="24%" alt="Johnny Silverhand · Clay on the left, final on the right"></a>&thinsp;<a href="https://raw.githubusercontent.com/sybolzizek/animweaver/main/showcase/wipe/leon.mp4"><img src="https://raw.githubusercontent.com/sybolzizek/animweaver/main/showcase/wipe/leon.webp" width="24%" alt="Leon S. Kennedy · Clay on the left, final on the right"></a>
+</p>
+
+[**Watch Jamie**](https://raw.githubusercontent.com/sybolzizek/animweaver/main/showcase/wipe/jamie.mp4) &nbsp; / &nbsp; [All five films](#character-studies) &nbsp; / &nbsp; [How it works](#how-it-works) &nbsp; / &nbsp; [Quick start](#quick-start) &nbsp; / &nbsp; [npm](https://www.npmjs.com/package/animweaver) &nbsp; / &nbsp; [Agent setup](#agent-setup) &nbsp; / &nbsp; [中文](showcase/PRODUCTION.zh-CN.md)
 
 **AnimWeaver lets coding agents produce high-quality 3D animation under human direction.** A director supplies references, calls the performance and reviews the renders. The agent builds or adapts the characters, fits clothing, choreographs the action, operates the camera and renders the shot. The production stays editable in code, Blender and Three.js.
 
@@ -8,51 +12,21 @@ Our launch film set a goal at 01:59. “Next, I want the plugin to help agents b
 
 ## Character studies
 
-**Clay on the left · Final on the right.** Each preview opens its own full-length MP4. The two views share the same frame timing and camera cuts.
+**Clay on the left · Final on the right.** Both halves share the same camera and frame timing. Select any preview to open the full split-screen MP4.
 
-[Jamie](#jamie--critical-art) · [Mo Yuan](#mo-yuan--donnie-yen-portrait) · [Tifa](#tifa-lockhart--facial-expression) · [Johnny](#johnny-silverhand--face-reconstruction-by-deepseek-flash) · [Leon](#leon-s-kennedy--leather-and-shearling) · [Shot notes and credits](showcase/NOTES.md)
+[![Jamie · Sweep, close-range hits, Critical Art and recovery.](https://raw.githubusercontent.com/sybolzizek/animweaver/main/showcase/wipe/jamie.webp)](https://raw.githubusercontent.com/sybolzizek/animweaver/main/showcase/wipe/jamie.mp4)
 
-### Jamie · Critical Art
+| Film | Length | What to watch | MP4 |
+| --- | ---: | --- | --- |
+| **Jamie** | 15.80&nbsp;s | Watch the sweep, turn and final impact in the full Critical Art sequence with sound. | [Split](https://raw.githubusercontent.com/sybolzizek/animweaver/main/showcase/wipe/jamie.mp4) · [Side&nbsp;by&nbsp;side](https://raw.githubusercontent.com/sybolzizek/animweaver/main/showcase/compare/jamie.mp4) · [Clay](https://raw.githubusercontent.com/sybolzizek/animweaver/main/showcase/clay/jamie.mp4) · [Final](https://raw.githubusercontent.com/sybolzizek/animweaver/main/showcase/final/jamie.mp4) |
+| **Mo Yuan** | 6.50&nbsp;s | Follow the brow, cheek and jaw of the Donnie Yen portrait as the camera moves. | [Split](https://raw.githubusercontent.com/sybolzizek/animweaver/main/showcase/wipe/mo-yuan.mp4) · [Side&nbsp;by&nbsp;side](https://raw.githubusercontent.com/sybolzizek/animweaver/main/showcase/compare/mo-yuan.mp4) · [Clay](https://raw.githubusercontent.com/sybolzizek/animweaver/main/showcase/clay/mo-yuan.mp4) · [Final](https://raw.githubusercontent.com/sybolzizek/animweaver/main/showcase/final/mo-yuan.mp4) |
+| **Tifa Lockhart** | 6.25&nbsp;s | Watch the eyelids, gaze and lips change through the dodge. | [Split](https://raw.githubusercontent.com/sybolzizek/animweaver/main/showcase/wipe/tifa.mp4) · [Side&nbsp;by&nbsp;side](https://raw.githubusercontent.com/sybolzizek/animweaver/main/showcase/compare/tifa.mp4) · [Clay](https://raw.githubusercontent.com/sybolzizek/animweaver/main/showcase/clay/tifa.mp4) · [Final](https://raw.githubusercontent.com/sybolzizek/animweaver/main/showcase/final/tifa.mp4) |
+| **Johnny Silverhand** | 6.50&nbsp;s | DeepSeek Flash reconstructed the face. The clay pass reveals the eyes behind the glasses. | [Split](https://raw.githubusercontent.com/sybolzizek/animweaver/main/showcase/wipe/johnny.mp4) · [Side&nbsp;by&nbsp;side](https://raw.githubusercontent.com/sybolzizek/animweaver/main/showcase/compare/johnny.mp4) · [Clay](https://raw.githubusercontent.com/sybolzizek/animweaver/main/showcase/clay/johnny.mp4) · [Final](https://raw.githubusercontent.com/sybolzizek/animweaver/main/showcase/final/johnny.mp4) |
+| **Leon S. Kennedy** | 6.50&nbsp;s | Track the shoulder seam, leather grain and shearling as the jacket turns. | [Split](https://raw.githubusercontent.com/sybolzizek/animweaver/main/showcase/wipe/leon.mp4) · [Side&nbsp;by&nbsp;side](https://raw.githubusercontent.com/sybolzizek/animweaver/main/showcase/compare/leon.mp4) · [Clay](https://raw.githubusercontent.com/sybolzizek/animweaver/main/showcase/clay/leon.mp4) · [Final](https://raw.githubusercontent.com/sybolzizek/animweaver/main/showcase/final/leon.mp4) |
 
-[![Jamie · Critical Art. Synchronized clay and final renders.](https://raw.githubusercontent.com/sybolzizek/animweaver/main/showcase/compare/jamie.webp)](https://raw.githubusercontent.com/sybolzizek/animweaver/main/showcase/compare/jamie.mp4)
+[Clay gallery](showcase/README.md) · [Shot notes and credits](showcase/NOTES.md)
 
-[**Compare MP4**](https://raw.githubusercontent.com/sybolzizek/animweaver/main/showcase/compare/jamie.mp4) &nbsp; / &nbsp; [Clay](https://raw.githubusercontent.com/sybolzizek/animweaver/main/showcase/clay/jamie.mp4) &nbsp; / &nbsp; [Final](https://raw.githubusercontent.com/sybolzizek/animweaver/main/showcase/final/jamie.mp4) &nbsp; · &nbsp; 474 frames · 15.80 s · 30 fps · sound
-
-Follow the planted foot, chest rotation and final contact through the sweep, close-range hits and recovery.
-
-### Mo Yuan · Donnie Yen portrait
-
-[![Mo Yuan · Donnie Yen portrait. Synchronized clay and final renders.](https://raw.githubusercontent.com/sybolzizek/animweaver/main/showcase/compare/mo-yuan.webp)](https://raw.githubusercontent.com/sybolzizek/animweaver/main/showcase/compare/mo-yuan.mp4)
-
-[**Compare MP4**](https://raw.githubusercontent.com/sybolzizek/animweaver/main/showcase/compare/mo-yuan.mp4) &nbsp; / &nbsp; [Clay](https://raw.githubusercontent.com/sybolzizek/animweaver/main/showcase/clay/mo-yuan.mp4) &nbsp; / &nbsp; [Final](https://raw.githubusercontent.com/sybolzizek/animweaver/main/showcase/final/mo-yuan.mp4) &nbsp; · &nbsp; 156 frames · 6.50 s · 24 fps
-
-Watch the brow, cheek and jaw as the camera moves from one three-quarter view to the other.
-
-### Tifa Lockhart · Facial expression
-
-[![Tifa Lockhart · Facial expression. Synchronized clay and final renders.](https://raw.githubusercontent.com/sybolzizek/animweaver/main/showcase/compare/tifa.webp)](https://raw.githubusercontent.com/sybolzizek/animweaver/main/showcase/compare/tifa.mp4)
-
-[**Compare MP4**](https://raw.githubusercontent.com/sybolzizek/animweaver/main/showcase/compare/tifa.mp4) &nbsp; / &nbsp; [Clay](https://raw.githubusercontent.com/sybolzizek/animweaver/main/showcase/clay/tifa.mp4) &nbsp; / &nbsp; [Final](https://raw.githubusercontent.com/sybolzizek/animweaver/main/showcase/final/tifa.mp4) &nbsp; · &nbsp; 150 frames · 6.25 s · 24 fps
-
-Watch the blink, shift in focus and change in lip tension as the head turns.
-
-### Johnny Silverhand · Face reconstruction by DeepSeek Flash
-
-[![Johnny Silverhand · Face reconstruction by DeepSeek Flash. Synchronized clay and final renders.](https://raw.githubusercontent.com/sybolzizek/animweaver/main/showcase/compare/johnny.webp)](https://raw.githubusercontent.com/sybolzizek/animweaver/main/showcase/compare/johnny.mp4)
-
-[**Compare MP4**](https://raw.githubusercontent.com/sybolzizek/animweaver/main/showcase/compare/johnny.mp4) &nbsp; / &nbsp; [Clay](https://raw.githubusercontent.com/sybolzizek/animweaver/main/showcase/clay/johnny.mp4) &nbsp; / &nbsp; [Final](https://raw.githubusercontent.com/sybolzizek/animweaver/main/showcase/final/johnny.mp4) &nbsp; · &nbsp; 156 frames · 6.50 s · 24 fps
-
-The clay pass exposes the eyes behind the tinted lenses. Follow the gaze as Johnny shields the flame.
-
-### Leon S. Kennedy · Leather and shearling
-
-[![Leon S. Kennedy · Leather and shearling. Synchronized clay and final renders.](https://raw.githubusercontent.com/sybolzizek/animweaver/main/showcase/compare/leon.webp)](https://raw.githubusercontent.com/sybolzizek/animweaver/main/showcase/compare/leon.mp4)
-
-[**Compare MP4**](https://raw.githubusercontent.com/sybolzizek/animweaver/main/showcase/compare/leon.mp4) &nbsp; / &nbsp; [Clay](https://raw.githubusercontent.com/sybolzizek/animweaver/main/showcase/clay/leon.mp4) &nbsp; / &nbsp; [Final](https://raw.githubusercontent.com/sybolzizek/animweaver/main/showcase/final/leon.mp4) &nbsp; · &nbsp; 156 frames · 6.50 s · 24 fps
-
-Track the jacket’s shoulder seam through the turn, then compare the leather grain, collar fibers and cuff.
-
-Open [index.html](index.html) from a local checkout to step through the films. Switch between **Compare**, **Clay** and **Final** at the same frame. The films live in [showcase/](showcase/). Individual character files and reference recordings stay with the productions.
+Open [index.html](index.html) from a local checkout to step through the films. Choose **Compare** for both passes side by side or **Wipe** to drag the boundary across one frame. **Clay** and **Final** show each pass on its own. The films live in [showcase/](showcase/). Individual character files and reference recordings stay with the productions.
 
 ## How it works
 
@@ -135,6 +109,6 @@ Use `animweaver/three-runtime.mjs` and the other `animweaver/` imports in produc
 
 ### Checks
 
-Run `npm test` for the TypeScript build and Node tests. With Python dependencies, pytest and the external programs installed, `npm run test:release` also runs the Python suite and verifies a fresh installation of the packed CLI. Run `npm run test:gallery` with H.264-capable Chrome to check all three playback modes. Test coverage and finished shots still need separate review.
+Run `npm test` for the TypeScript build and Node tests. With Python dependencies, pytest and the external programs installed, `npm run test:release` also runs the Python suite and verifies a fresh installation of the packed CLI. Run `npm run test:gallery` with H.264-capable Chrome to check all four playback modes. Test coverage and finished shots still need separate review.
 
 The [software license](LICENSE) covers the code. See [study credits and asset licenses](showcase/NOTES.md#credits) for references, third-party contributions and character rights.
